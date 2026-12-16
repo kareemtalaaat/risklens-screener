@@ -1,0 +1,14 @@
+[
+  {
+    "attribute": "SEX",
+    "demographic_parity_difference": 0.033537227407769765,
+    "disparate_impact_ratio": 0.9408108594904754,
+    "equal_opportunity_difference": 0.02256554176382164
+  },
+  {
+    "attribute": "age_band",
+    "demographic_parity_difference": 0.1074689525665824,
+    "disparate_impact_ratio": 0.8233519312603181,
+    "equal_opportunity_difference": 0.05697171680778246
+  }
+]

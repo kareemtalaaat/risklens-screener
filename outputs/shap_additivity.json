@@ -1,0 +1,12 @@
+{
+  "max_abs_gap_in_probability": 2.220446049250313e-15,
+  "n_rows_checked": 6000,
+  "base_value_probability": 0.22132175925925926,
+  "example_customer": {
+    "case": "false_negative",
+    "row": 3043,
+    "shap_sum_plus_base": 0.16973812465007299,
+    "predict_proba": 0.16973812465007312
+  },
+  "note": "compared against predict_proba of the uncalibrated model"
+}

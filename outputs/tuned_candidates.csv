@@ -1,0 +1,4 @@
+model,cv_pr_auc,params,note
+lightgbm_tuned,0.557340039583462,"{""subsample"": 1.0, ""num_leaves"": 15, ""n_estimators"": 300, ""min_child_samples"": 10, ""learning_rate"": 0.05, ""colsample_bytree"": 1.0}",early stopping picked 157 trees on the validation set
+random_forest_tuned,0.5562387961287857,"{""n_estimators"": 80, ""min_samples_leaf"": 20, ""max_features"": ""sqrt"", ""max_depth"": 8}","randomized search, 6 candidates, 5 stratified folds"
+logistic,0.5082915251751621,{},untuned reference for the linear family
