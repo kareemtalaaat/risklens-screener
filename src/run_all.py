@@ -1,12 +1,4 @@
-"""RiskLens Credit Default Screener: the whole project.
-
-    python -m src.run_all               # both stages
-    python -m src.run_all selection     # comparisons and tuning only
-    python -m src.run_all evaluation    # threshold, test, fairness, explanations
-
-Stage one freezes the model. Stage two uses the frozen model, chooses the
-threshold on out-of-fold training probabilities, and opens the test set once.
-"""
+"""RiskLens Credit Default Screener: the whole project. python -m src.run_all # both stages python -m src.run_all selection # comparisons and tuning only python -m src.run_all evaluation # threshold, test, fairness, explanations Stage one freezes the model. Stage two uses the frozen model, chooses the threshold on out-of-fold training probabilities, and opens the test set once."""
 
 from __future__ import annotations
 

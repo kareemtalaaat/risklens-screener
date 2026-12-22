@@ -103,11 +103,7 @@ def bootstrap_ci(values: np.ndarray, n_boot: int = 2000, seed: int = SEED,
 
 def segment_analysis(df: pd.DataFrame, proba: np.ndarray, threshold: float,
                      segment: str) -> pd.DataFrame:
-    """n, default rate, error rate, recall and precision per segment, with bootstrap CIs.
-
-    Intervals are bootstrapped inside their own denominator: recall among actual
-    defaulters, precision among accounts reviewed.
-    """
+    """n, default rate, error rate, recall and precision per segment, with bootstrap CIs. Intervals are bootstrapped inside their own denominator: recall among actual defaulters, precision among accounts reviewed."""
     frame = df.copy()
     frame["proba"] = proba
     frame["pred"] = (frame["proba"] >= threshold).astype(int)

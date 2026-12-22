@@ -1,8 +1,4 @@
-"""Load, document and split the UCI credit card default file.
-
-SEX and MARRIAGE are kept beside every split for the fairness check and are
-never model features. See PLAN.md for why.
-"""
+"""Load, document and split the UCI credit card default file. SEX and MARRIAGE are kept beside every split for the fairness check and are never model features. See PLAN.md for why."""
 
 from __future__ import annotations
 
@@ -34,7 +30,7 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
         "MARRIAGE": sorted(set(df["MARRIAGE"].unique()) - {1, 2, 3}),
     }
     print(f"undocumented codes found: {undocumented}")
-    # EDUCATION 0 is undefined by the documentation: treat as missing, group with "others"
+                                                                                          
     df.loc[df["EDUCATION"] == 0, "EDUCATION"] = 4
     df[AGE_BAND] = pd.cut(df["AGE"], bins=AGE_BINS, labels=AGE_LABELS, right=True)
     return df

@@ -1,8 +1,4 @@
-"""Candidate models, imbalance treatments and tuning, all inside the pipeline.
-
-Every scaler, encoder, oversampler and model lives inside one pipeline, so
-cross-validation refits all of them on the training rows of each fold.
-"""
+"""Candidate models, imbalance treatments and tuning, all inside the pipeline. Every scaler, encoder, oversampler and model lives inside one pipeline, so cross-validation refits all of them on the training rows of each fold."""
 
 from __future__ import annotations
 
