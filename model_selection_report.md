@@ -30,7 +30,7 @@ reporting. `PLAN.md` records those decisions, written before the first fit.
 | Tuning | `RandomizedSearchCV` on the training set for both tree models; LightGBM's tree count from early stopping on the validation set |
 | Selection | the rule written in `PLAN.md`: highest cross-validated PR-AUC; a gap smaller than the standard error of the difference (the pooled fold-to-fold spread) counts as a tie; a tie goes to the simpler model |
 | Threshold | 6 x FN + 1 x FP, scanned 0.01 to 0.95 on out-of-fold training probabilities, repeated at 3 and 10 |
-| Calibration | isotonic, fitted on validation, kept only because it improved the Brier score |
+| Calibration | isotonic fitted on the first half of validation and scored on the second half, kept only if it improved the Brier score there; it did not |
 | Test | opened once, after the model, threshold and calibration were frozen |
 
 ## Results
@@ -98,14 +98,18 @@ logistic-LightGBM spread.
 
 The reference points on the test set: reviewing nobody costs 7,962 units,
 reviewing everybody 4,673. At 6:1 the model's policy costs 3,820, so the
-screening saves **3,821 units** over reviewing everyone and **15,667** over
-reviewing nobody. `figures/cost_vs_threshold.png` plots the curve.
+screening saves **853 units** over reviewing everyone and **4,142** over reviewing
+nobody, on the same 6,000 test accounts. `figures/cost_vs_threshold.png` plots the
+curve.
 
 ## Calibration
 
-Brier score on the validation set: **0.1367 uncalibrated, 0.1340 after isotonic**,
-so isotonic is applied, fitted on validation only. The probabilities can be used
-in the cost calculation; `figures/reliability_diagram.png` shows why.
+Brier score out of sample, on the half of validation the calibration was not fitted
+on: **0.1439 uncalibrated, 0.1463 after isotonic**, a gain of -0.0024, so calibration
+is **not** applied. Fitting and scoring on the same rows would have shown an
+improvement that does not exist, which is why the split inside validation is there.
+The uncalibrated probabilities are the ones used in the cost calculation, and
+`figures/reliability_diagram.png` is drawn on the held-out half for the same reason.
 
 ## The test set, once
 

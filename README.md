@@ -103,7 +103,7 @@ cannot quietly reintroduce them.
 | Tuning | `RandomizedSearchCV` on the training set; LightGBM's tree count from early stopping on validation (157 trees) |
 | Selection | the rule in `PLAN.md`: highest CV PR-AUC, a gap inside the fold spread is a tie, a tie goes to the tree model |
 | Threshold | 6 x FN + 1 x FP on out-of-fold training probabilities, scanned 0.01 to 0.95, repeated at 3 and 10 |
-| Calibration | isotonic on validation, kept because Brier improved (0.1367 to 0.1340) |
+| Calibration | isotonic fitted on the first half of validation, scored on the second half: Brier 0.1439 uncalibrated against 0.1463 isotonic, so it was **not** used |
 | Test | opened once, after everything above was frozen |
 
 ---
@@ -139,9 +139,10 @@ and 5,345 at a plain 0.50 threshold.
 | **6 units** | **0.17** | **39.8%** | **0.703** | **3,820** |
 | 10 units | 0.11 | 70.6% | 0.908 | 15,328 |
 
-Against 7,962 units for reviewing nobody and 4,673 for reviewing everybody on
-the same training accounts, the 6:1 policy saves 3,821 units against reviewing
-everyone. `figures/cost_vs_threshold.png` is the curve.
+Against 7,962 units for reviewing nobody and 4,673 for reviewing everybody, all
+measured on the same 6,000 test accounts, the 6:1 policy saves 853 units against
+reviewing everyone and 4,142 against reviewing nobody. `figures/cost_vs_threshold.png`
+is the curve.
 
 ---
 
