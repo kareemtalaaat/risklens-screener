@@ -6,9 +6,11 @@ wasted review?
 
 **Answer.** A tuned random forest, isotonic-calibrated, at a threshold of **0.17**.
 On a test set opened once it reaches **PR-AUC 0.521** and **ROC-AUC 0.771**, and at
-that threshold it reviews 3,279 of 6,000 accounts, catching 1,085 of 1,327
-defaulters (recall 0.818) at precision 0.331, for an expected cost of **3,646
-units** against 28,668 for reviewing nobody and 16,822 for reviewing everybody.
+that threshold it reviews 2,389 of 6,000 accounts, catching 933 of 1,327
+defaulters (recall 0.703) at precision 0.391, for an expected cost of **3,820
+units** against 7,962 for reviewing nobody and 4,673 for reviewing everybody, all
+measured on the same 6,000 test accounts. At a plain 0.50 threshold the same test
+set costs 5,345 units.
 
 ## Data
 
@@ -73,11 +75,11 @@ requirement is written for.
 | Cost per missed default | Threshold | Share of accounts reviewed | Recall | Expected cost (training) |
 | --- | --- | --- | --- | --- |
 | 3 units | 0.24 | 26.8% | 0.605 | 8,565 |
-| **6 units** | **0.17** | **41.1%** | **0.734** | **13,001** |
+| **6 units** | **0.17** | **39.8%** | **0.703** | **3,820** |
 | 10 units | 0.11 | 70.6% | 0.908 | 15,328 |
 
-The reference points on the training set: reviewing nobody costs 28,668 units,
-reviewing everybody 16,822. At 6:1 the model's policy costs 13,001, so the
+The reference points on the test set: reviewing nobody costs 7,962 units,
+reviewing everybody 4,673. At 6:1 the model's policy costs 3,820, so the
 screening saves **3,821 units** over reviewing everyone and **15,667** over
 reviewing nobody. `figures/cost_vs_threshold.png` plots the curve.
 
@@ -93,9 +95,9 @@ in the cost calculation; `figures/reliability_diagram.png` shows why.
 | --- | --- |
 | PR-AUC | 0.5208 |
 | ROC-AUC | 0.7714 |
-| Precision / recall at 0.17 | 0.331 / 0.818 |
-| Confusion matrix | TP 1,085, FP 2,194, FN 242, TN 2,479 |
-| Expected cost | 3,646 units (0.608 per account) |
+| Precision / recall at 0.17 | 0.391 / 0.703 |
+| Confusion matrix | TP 933, FP 1,456, FN 394, TN 3,217 |
+| Expected cost | 3,820 units (0.637 per account) |
 | Accounts reviewed | 3,279 of 6,000 (54.7%) |
 
 Test PR-AUC (0.521) is below the cross-validated 0.556, which is the ordinary

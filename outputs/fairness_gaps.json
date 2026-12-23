@@ -1,14 +1,14 @@
 [
   {
     "attribute": "SEX",
-    "demographic_parity_difference": 0.033537227407769765,
-    "disparate_impact_ratio": 0.9408108594904754,
-    "equal_opportunity_difference": 0.02256554176382164
+    "demographic_parity_difference": 0.017775394693786306,
+    "disparate_impact_ratio": 0.9565208777449341,
+    "equal_opportunity_difference": 0.00483796651820001
   },
   {
     "attribute": "age_band",
-    "demographic_parity_difference": 0.1074689525665824,
-    "disparate_impact_ratio": 0.8233519312603181,
-    "equal_opportunity_difference": 0.05697171680778246
+    "demographic_parity_difference": 0.0804821737264047,
+    "disparate_impact_ratio": 0.8211145207457644,
+    "equal_opportunity_difference": 0.037253594304946014
   }
 ]

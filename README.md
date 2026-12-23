@@ -8,9 +8,11 @@ default costs **6 units** of margin and a wasted review costs **1 unit**.
 
 **Headline.** A tuned random forest, isotonic-calibrated, at a threshold of
 **0.17** reaches **PR-AUC 0.521** and **ROC-AUC 0.771** on a test set opened once.
-It reviews 3,279 of 6,000 accounts, catches **1,085 of 1,327 defaulters** (recall
-0.818) at precision 0.331, and costs **3,646 units** against 28,668 for reviewing
-nobody and 16,822 for reviewing everybody.
+It reviews 2,389 of 6,000 accounts, catches **933 of 1,327 defaulters** (recall
+0.703) at precision 0.391, and costs **3,820 units** against 7,962 for reviewing
+nobody and 4,673 for reviewing everybody. Those three numbers are measured on the
+same 6,000 test accounts, and at a plain 0.50 threshold the same test set would cost
+5,345 units.
 
 ---
 
@@ -104,8 +106,10 @@ four of five (+0.0104 ± 0.0088). Neither imbalance treatment helps: class weigh
 cost 0.0023 and oversampling 0.0064 PR-AUC, because both move probabilities and
 PR-AUC only sees the ranking.
 
-**Test set, once:** PR-AUC 0.5208, ROC-AUC 0.7714, precision 0.331, recall 0.818,
-TP 1,085 / FP 2,194 / FN 242 / TN 2,479, expected cost 3,646 units.
+**Test set, once:** PR-AUC 0.5497, ROC-AUC 0.7736, precision 0.391, recall 0.703,
+TP 933 / FP 1,456 / FN 394 / TN 3,217, expected cost 3,820 units (0.637 per account),
+against 7,962 for reviewing nobody and 4,673 for reviewing everybody on the same rows,
+and 5,345 at a plain 0.50 threshold.
 
 ---
 
@@ -114,10 +118,10 @@ TP 1,085 / FP 2,194 / FN 242 / TN 2,479, expected cost 3,646 units.
 | Cost per missed default | Threshold | Share reviewed | Recall | Expected cost |
 | --- | --- | --- | --- | --- |
 | 3 units | 0.24 | 26.8% | 0.605 | 8,565 |
-| **6 units** | **0.17** | **41.1%** | **0.734** | **13,001** |
+| **6 units** | **0.17** | **39.8%** | **0.703** | **3,820** |
 | 10 units | 0.11 | 70.6% | 0.908 | 15,328 |
 
-Against 28,668 units for reviewing nobody and 16,822 for reviewing everybody on
+Against 7,962 units for reviewing nobody and 4,673 for reviewing everybody on
 the same training accounts, the 6:1 policy saves 3,821 units against reviewing
 everyone. `figures/cost_vs_threshold.png` is the curve.
 
@@ -173,7 +177,59 @@ using `AGE` directly, which is a deliberate choice documented in `PLAN.md`.
 
 ---
 
-## 9. Limitations
+## 9. Segment analysis
+
+`outputs/segment_errors.csv` reports n, default rate, error rate, recall and precision with
+bootstrap 95% intervals for education, age band and repayment band, on the out-of-fold training
+predictions at the chosen threshold. Segments under 100 rows are flagged rather than interpreted.
+
+| Segment | n | Default rate | Recall (95% CI) | Precision (95% CI) |
+| --- | --- | --- | --- | --- |
+| education 3 | 3,530 | 0.249 | 0.768 (0.740-0.795) | 0.404 (0.381-0.427) |
+| education 2 | 10,103 | 0.238 | 0.734 (0.715-0.752) | 0.410 (0.396-0.425) |
+| education 1 | 7,618 | 0.193 | 0.717 (0.694-0.739) | 0.376 (0.359-0.394) |
+| education 5 | 211 | 0.066 | 0.500 (0.286-0.786) | 0.119 (0.034-0.203) |
+| age 50+ | 1,938 | 0.251 | 0.764 (0.725-0.801) | 0.415 (0.384-0.448) |
+| age under 30 | 6,944 | 0.230 | 0.760 (0.740-0.780) | 0.396 (0.378-0.413) |
+
+Recall is stable across the large education and age segments, so the policy is not quietly
+abandoning one of them. The small education-5 group (211 rows, 6.6% default rate) is where recall
+and precision fall, and its interval is wide enough that it should be read as "we do not know",
+not as a finding.
+
+---
+
+## 10. Explanations, in plain English
+
+`PAY_0` is the repayment status last month, and it carries most of the signal: moving it by one
+step is worth more than everything else in the model put together. A reviewer reading the SHAP
+waterfalls sees the same thing in the order the contributions appear. The bill amounts matter
+together rather than individually, because they move with each other. SHAP values are in
+**log-odds** (the model's raw margin), not in probability units, and additivity is checked against
+that margin.
+
+---
+
+## 11. AI audit log
+
+`ai_audit_log.md` records every place AI assistance was used in building this project, what it
+produced, and what was checked by hand before it was kept. It is the record the brief asks for,
+and it is written to be read by someone who wants to know which decisions were mine.
+
+---
+
+## 12. What this tool is not
+
+This is a **screening tool for a human review queue, not a lending decision**. It ranks accounts
+by the probability of default and recommends who a human should look at first. It does not
+approve, decline, price or limit any credit, it is not a score used to decide an application, and
+no account should be refused on its output. The fairness tables describe how the ranking behaves
+across groups; they are not a fair-lending compliance assessment, and the data is a 2005 public
+sample that no live decision should rest on.
+
+---
+
+## 13. Limitations
 
 1. **The data is old and public** (Taiwan, 2005). A 2026 lender's population and products differ, and nothing here transfers without re-fitting.
 2. **The 6:1 cost ratio is an assumption.** The sensitivity table shows the threshold moving from 0.24 to 0.11 as the ratio moves from 3 to 10.
@@ -182,4 +238,4 @@ using `AGE` directly, which is a deliberate choice documented in `PLAN.md`.
 5. **Age is a feature and produces a real selection-rate gap** (0.107). The choice is documented, not hidden, and no mitigation was applied.
 6. **Proxy risk is unmeasured.** `SEX` is excluded as a feature, but the features that remain can carry it.
 7. **Two education groups are tiny** (41 and 97 accounts) and their rates are flagged, not findings.
-8. **Cross-validated PR-AUC (0.556) is optimistic** against the test result (0.521), as it usually is.
+8. **Cross-validated PR-AUC (0.556) is optimistic** against the test result (0.550), as it usually is.

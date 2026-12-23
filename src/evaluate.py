@@ -52,12 +52,20 @@ def reliability(proba: np.ndarray, y: np.ndarray, n_bins: int = 10) -> pd.DataFr
 
 
 def calibration_decision(val_proba: np.ndarray, val_y: np.ndarray) -> dict:
-    """Isotonic calibration, kept only if it improves the Brier score on validation."""
-    raw = brier_score_loss(val_y, val_proba)
-    iso = IsotonicRegression(out_of_bounds="clip").fit(val_proba, val_y)
-    calibrated = brier_score_loss(val_y, iso.predict(val_proba))
+    """Isotonic calibration, judged out of sample: fitted on the first half of validation, scored on the second."""
+    half = len(val_y) // 2
+    fit_proba, fit_y = val_proba[:half], val_y[:half]
+    check_proba, check_y = val_proba[half:], val_y[half:]
+    iso_check = IsotonicRegression(out_of_bounds="clip").fit(fit_proba, fit_y)
+    raw = brier_score_loss(check_y, check_proba)
+    calibrated = brier_score_loss(check_y, iso_check.predict(check_proba))
+    iso_full = IsotonicRegression(out_of_bounds="clip").fit(val_proba, val_y)
     return {"brier_uncalibrated": float(raw), "brier_isotonic": float(calibrated),
-            "use_calibration": bool(calibrated < raw), "isotonic": iso}
+            "brier_gain_out_of_sample": float(raw - calibrated),
+            "use_calibration": bool(calibrated < raw), "isotonic": iso_full,
+            "isotonic_check": iso_check, "fit_rows": int(half),
+            "check_rows": int(len(val_y) - half),
+            "check_proba": check_proba, "check_y": check_y}
 
 
 def group_table(df: pd.DataFrame, proba: np.ndarray, threshold: float,

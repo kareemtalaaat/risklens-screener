@@ -6,7 +6,7 @@
     "case": "false_negative",
     "row": 3043,
     "shap_sum_plus_base": 0.16973812465007299,
-    "predict_proba": 0.16973812465007312
+    "predict_proba": 0.16973812465007315
   },
   "note": "compared against predict_proba of the uncalibrated model"
 }

@@ -49,7 +49,7 @@ def _model(kind: str, weighted: bool, seed: int = SEED):
     cw = "balanced" if weighted else None
     if kind == "lightgbm":
         return lgb.LGBMClassifier(
-            n_estimators=400, learning_rate=0.05, num_leaves=31, subsample=0.9,
+            n_estimators=400, learning_rate=0.05, num_leaves=31, subsample=0.9, subsample_freq=1,
             colsample_bytree=0.9, random_state=seed, verbose=-1,
             scale_pos_weight=(1 if not weighted else 4.0),
         )
@@ -221,7 +221,7 @@ def fit_with_early_stopping(train: pd.DataFrame, val: pd.DataFrame, params: dict
                 n_estimators=2000, learning_rate=params.get("learning_rate", 0.05),
                 num_leaves=params.get("num_leaves", 31),
                 min_child_samples=params.get("min_child_samples", 20),
-                subsample=params.get("subsample", 0.9),
+                subsample=params.get("subsample", 0.9), subsample_freq=1,
                 colsample_bytree=params.get("colsample_bytree", 0.9),
                 random_state=SEED, verbose=-1,
             )),

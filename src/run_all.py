@@ -163,13 +163,16 @@ def stage_evaluation() -> None:
     X_val = val[feature_columns(val)]
     val_proba = pipe.predict_proba(X_val)[:, 1]
     calib = evaluate.calibration_decision(val_proba, val[TARGET].to_numpy())
-    curves = {"uncalibrated": evaluate.reliability(val_proba, val[TARGET].to_numpy())}
+    curves = {"uncalibrated": evaluate.reliability(calib["check_proba"], calib["check_y"])}
     if calib["use_calibration"]:
-        curves["isotonic"] = evaluate.reliability(
-            calib["isotonic"].predict(val_proba), val[TARGET].to_numpy())
+        curves["isotonic, out of sample"] = evaluate.reliability(
+            calib["isotonic_check"].predict(calib["check_proba"]), calib["check_y"])
     plot_reliability(curves, FIG / "reliability_diagram.png")
-    print(f"Brier uncalibrated {calib['brier_uncalibrated']:.4f} | isotonic "
-          f"{calib['brier_isotonic']:.4f} | use calibration: {calib['use_calibration']}")
+    print(f"Brier on the held-out half of validation: uncalibrated "
+          f"{calib['brier_uncalibrated']:.4f} | isotonic {calib['brier_isotonic']:.4f} | "
+          f"gain {calib['brier_gain_out_of_sample']:.4f} | use calibration: "
+          f"{calib['use_calibration']} (fitted on {calib['fit_rows']}, scored on "
+          f"{calib['check_rows']})")
 
     print("\n=== segment error analysis on out-of-fold training predictions ===")
     oof_frame = train.copy()
@@ -188,8 +191,25 @@ def stage_evaluation() -> None:
     test_proba = pipe.predict_proba(X_test)[:, 1]
     if calib["use_calibration"]:
         test_proba = calib["isotonic"].predict(test_proba)
-    metrics = evaluate.test_metrics(test[TARGET].to_numpy(), test_proba, threshold)
+    y_test = test[TARGET].to_numpy()
+    metrics = evaluate.test_metrics(y_test, test_proba, threshold)
+    refs_test = evaluate.reference_costs(y_test)
+    cost_at_best = evaluate.expected_cost(y_test, test_proba, threshold)
+    cost_at_half = evaluate.expected_cost(y_test, test_proba, 0.5)
+    (OUT / "test_reference_costs.json").write_text(json.dumps(
+        {"reference_costs_test": refs_test, "policy_cost_at_threshold": cost_at_best,
+         "policy_cost_at_0_50": cost_at_half,
+         "note": "every reference and every policy cost here is computed on the test set, the same rows the policy is scored on"},
+        indent=2) + "\n")
+    print(f"\nreference costs on the test set: {refs_test}")
+    print(f"policy cost at threshold {threshold:.2f}: {cost_at_best['cost_units']:.0f} units "
+          f"({cost_at_best['cost_per_account']:.3f} per account)")
+    print(f"policy cost at threshold 0.50: {cost_at_half['cost_units']:.0f} units "
+          f"({cost_at_half['cost_per_account']:.3f} per account)")
     metrics.update({"threshold": threshold, "selected_model": selected,
+                    "reference_cost_review_nobody_units": refs_test["review_nobody_units"],
+                    "reference_cost_review_everybody_units": refs_test["review_everybody_units"],
+                    "cost_at_threshold_0_50_units": cost_at_half["cost_units"],
                     "trees_from_early_stopping": state["best_iter"],
                     "calibration_used": calib["use_calibration"],
                     "cv_pr_auc_lightgbm": state["cv_pr_auc_lightgbm"],

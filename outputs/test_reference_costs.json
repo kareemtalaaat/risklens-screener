@@ -1,0 +1,29 @@
+{
+  "reference_costs_test": {
+    "review_nobody_units": 7962.0,
+    "review_everybody_units": 4673.0,
+    "n_defaults": 1327,
+    "n_paid": 4673
+  },
+  "policy_cost_at_threshold": {
+    "threshold": 0.17,
+    "tp": 933,
+    "fp": 1456,
+    "fn": 394,
+    "tn": 3217,
+    "cost_units": 3820.0,
+    "cost_per_account": 0.6366666666666667,
+    "share_reviewed": 0.39816666666666667
+  },
+  "policy_cost_at_0_50": {
+    "threshold": 0.5,
+    "tp": 477,
+    "fp": 245,
+    "fn": 850,
+    "tn": 4428,
+    "cost_units": 5345.0,
+    "cost_per_account": 0.8908333333333334,
+    "share_reviewed": 0.12033333333333333
+  },
+  "note": "every reference and every policy cost here is computed on the test set, the same rows the policy is scored on"
+}
