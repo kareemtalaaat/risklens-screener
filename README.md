@@ -33,7 +33,25 @@ same 6,000 test accounts, and at a plain 0.50 threshold the same test set would 
 
 ---
 
-## 2. Install and run
+## 2. Where the data comes from and where the fitting happens
+
+The dataset is the UCI *Default of Credit Card Clients* set (Taiwan, 2005), downloaded from
+`https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients` on 21 December 2026 and
+placed in `data/`, which is git-ignored. Everything was built and run on Linux (Ubuntu 24.04)
+with Python 3.11 on CPU. The brief's own copy of the data is `c3-t10-course-datasets.zip`.
+
+| Model | Fitted in |
+| --- | --- |
+| Prior baseline | `src/models.py`, the `DummyClassifier` arm of the comparison |
+| Logistic regression | `src/models.py`, `build_pipeline`, scaler inside the fold |
+| Random forest | `src/models.py`, `build_pipeline`; searched by `src/tune.py` |
+| LightGBM | `src/models.py`, `fit_with_early_stopping`, early stopping on validation |
+| Isotonic calibration | `src/evaluate.py`, `calibration_decision`, fitted on validation only |
+| Threshold | `src/evaluate.py`, scanned on out-of-fold training probabilities |
+
+The one command in section 3 runs all of it in order.
+
+## 3. Install and run
 
 Python 3.10 or later. `data/credit_default.xls` ships with the repository.
 
@@ -59,7 +77,7 @@ paths are built with `pathlib` from `src/config.py`.
 
 ---
 
-## 3. The data audit, before any model
+## 4. The data audit, before any model
 
 The first thing the code prints, and what `src/data.py` records:
 
@@ -75,7 +93,7 @@ cannot quietly reintroduce them.
 
 ---
 
-## 4. Protocol
+## 5. Protocol
 
 | Step | What was done |
 | --- | --- |
@@ -90,7 +108,7 @@ cannot quietly reintroduce them.
 
 ---
 
-## 5. Results
+## 6. Results
 
 | Model | Treatment | PR-AUC | ROC-AUC |
 | --- | --- | --- | --- |
@@ -113,7 +131,7 @@ and 5,345 at a plain 0.50 threshold.
 
 ---
 
-## 6. The threshold
+## 7. The threshold
 
 | Cost per missed default | Threshold | Share reviewed | Recall | Expected cost |
 | --- | --- | --- | --- | --- |
@@ -127,7 +145,7 @@ everyone. `figures/cost_vs_threshold.png` is the curve.
 
 ---
 
-## 7. Explanations
+## 8. Explanations
 
 Permutation importance on the test set (PR-AUC), top six:
 
@@ -158,7 +176,7 @@ is printed in `outputs/shap_additivity.json`.
 
 ---
 
-## 8. Fairness
+## 9. Fairness
 
 | Attribute | Gap | Value |
 | --- | --- | --- |
@@ -177,7 +195,7 @@ using `AGE` directly, which is a deliberate choice documented in `PLAN.md`.
 
 ---
 
-## 9. Segment analysis
+## 10. Segment analysis
 
 `outputs/segment_errors.csv` reports n, default rate, error rate, recall and precision with
 bootstrap 95% intervals for education, age band and repayment band, on the out-of-fold training
@@ -199,7 +217,7 @@ not as a finding.
 
 ---
 
-## 10. Explanations, in plain English
+## 11. Explanations, in plain English
 
 `PAY_0` is the repayment status last month, and it carries most of the signal: moving it by one
 step is worth more than everything else in the model put together. A reviewer reading the SHAP
@@ -210,7 +228,7 @@ that margin.
 
 ---
 
-## 11. AI audit log
+## 12. AI audit log
 
 `ai_audit_log.md` records every place AI assistance was used in building this project, what it
 produced, and what was checked by hand before it was kept. It is the record the brief asks for,
@@ -218,7 +236,7 @@ and it is written to be read by someone who wants to know which decisions were m
 
 ---
 
-## 12. What this tool is not
+## 13. What this tool is not
 
 This is a **screening tool for a human review queue, not a lending decision**. It ranks accounts
 by the probability of default and recommends who a human should look at first. It does not
@@ -229,7 +247,7 @@ sample that no live decision should rest on.
 
 ---
 
-## 13. Limitations
+## 14. Limitations
 
 1. **The data is old and public** (Taiwan, 2005). A 2026 lender's population and products differ, and nothing here transfers without re-fitting.
 2. **The 6:1 cost ratio is an assumption.** The sensitivity table shows the threshold moving from 0.24 to 0.11 as the ratio moves from 3 to 10.

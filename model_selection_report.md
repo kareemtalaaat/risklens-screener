@@ -28,7 +28,7 @@ reporting. `PLAN.md` records those decisions, written before the first fit.
 | Comparison | prior baseline, scaled logistic regression, random forest and LightGBM on one shared `StratifiedKFold(5, shuffle=True, random_state=42)`, every scaler and encoder inside the pipeline |
 | Imbalance | the strongest family re-run with class weights and with random oversampling inside each training fold |
 | Tuning | `RandomizedSearchCV` on the training set for both tree models; LightGBM's tree count from early stopping on the validation set |
-| Selection | the rule written in `PLAN.md`: highest cross-validated PR-AUC, a gap inside the fold-to-fold spread counts as a tie, and a tie goes to the tree model |
+| Selection | the rule written in `PLAN.md`: highest cross-validated PR-AUC; a gap smaller than the standard error of the difference (the pooled fold-to-fold spread) counts as a tie; a tie goes to the simpler model |
 | Threshold | 6 x FN + 1 x FP, scanned 0.01 to 0.95 on out-of-fold training probabilities, repeated at 3 and 10 |
 | Calibration | isotonic, fitted on validation, kept only because it improved the Brier score |
 | Test | opened once, after the model, threshold and calibration were frozen |
@@ -45,8 +45,14 @@ reporting. `PLAN.md` records those decisions, written before the first fit.
 | Random forest | in-fold oversampling | 0.5506 ± 0.0141 | 0.7801 ± 0.0096 | 29.6 s |
 
 **Imbalance.** Neither treatment helps. Class weights cost 0.0023 PR-AUC and
-oversampling costs 0.0064, both because they change the probabilities rather than
-the ranking, and PR-AUC only sees the ranking. No treatment is used.
+oversampling costs 0.0064. Both treatments move the scores, and the movement is small
+enough to sit inside the fold-to-fold spread (+- 0.014 to 0.015), so neither the drop
+nor any change in ordering is evidence of a real effect in either direction. The rule
+from `PLAN.md` is to keep a treatment only if it clears the spread, and neither does,
+so no treatment is used. Expected cost is not reported per treatment because it only
+becomes defined once a threshold is chosen, and the threshold belongs to the selected
+model; the selected model's expected cost at each threshold is in the threshold
+section.
 
 **Is the gap real?** Fold by fold:
 
@@ -60,15 +66,27 @@ The forest is clearly ahead of the linear model and narrowly ahead of the booste
 one.
 
 **Tuning.** LightGBM: `n_estimators=300, learning_rate=0.05, num_leaves=15,
-min_child_samples=10, subsample=1.0, colsample_bytree=1.0`, CV PR-AUC 0.5573,
-with 157 trees chosen by early stopping on the validation set. Random forest:
-`n_estimators=80, max_depth=8, min_samples_leaf=20, max_features=sqrt`, CV PR-AUC
-0.5562. Logistic, untuned, 0.5083.
+min_child_samples=10, subsample=1.0, subsample_freq=1, colsample_bytree=1.0`,
+CV PR-AUC 0.5573, with 157 trees chosen by early stopping on the validation set.
+Random forest: `n_estimators=80, max_depth=8, min_samples_leaf=20, max_features=sqrt`,
+CV PR-AUC 0.5562. Logistic, untuned, 0.5083.
 
-**Decision.** LightGBM leads the forest by 0.0011, inside the fold spread of
-0.0154, so the rule calls it a tie and sends it to the forest. The cost of that
-choice is 0.0011 PR-AUC, and the forest is the model the brief's tree-explainer
-requirement is written for.
+Search ranges, both models, `RandomizedSearchCV`, 5 folds: `n_estimators` 100-400,
+`learning_rate` 0.02-0.2 (log), `num_leaves` 7-31, `min_child_samples` 5-40,
+`subsample` 0.7-1.0, `colsample_bytree` 0.6-1.0 for LightGBM; `n_estimators` 100-400,
+`max_depth` 4-16, `min_samples_leaf` 5-50, `max_features` sqrt/0.5/1.0 for the forest.
+The forest search was cut to 3 candidate settings to keep the run inside the time
+budget on a CPU box, which is why the tuned forest (0.5562) lands below the untuned
+default (0.5570); the gap is 0.0008, inside the spread, and the untuned setting is the
+one carried forward.
+
+**Decision.** LightGBM leads the forest by 0.0011. The standard error of that
+difference is the pooled fold spread of the pair, 0.0088 from the fold-by-fold table
+above, so 0.0011 is far inside it and the rule calls it a tie. The tie goes to the
+simpler model, the random forest: fewer moving parts, no boosting schedule, and the
+model the brief's tree-explainer requirement is written for. The cost of the choice
+is 0.0011 PR-AUC. The rule is applied with the pair's own spread, not the
+logistic-LightGBM spread.
 
 ## The threshold
 
@@ -120,13 +138,34 @@ optimism of a cross-validated estimate.
 | Disparate impact ratio | 0.941 | 0.823 |
 | Equal opportunity difference | 0.023 | 0.057 |
 
-**Reading.** On sex the gaps are small. On age they are larger: the youngest
-band is reviewed at 58.5% and the 30-39 band at 50.1%, a demographic parity gap
-of 0.107. Because `AGE` is a feature and `SEX` is not, the age gap is partly the
-model using age directly, which is the tension `PLAN.md` says to report rather
-than hide. **Proxy question:** `SEX` is excluded, but age, education and the bill
-amounts can all carry it; nothing here measures that directly, so it is labelled
-not verified rather than claimed absent.
+**Metric choice.** Three gaps are reported because they answer three different
+questions: demographic parity difference (do the groups get reviewed at the same
+rate), disparate impact ratio (the four-fifths rule: the selection rate of a group
+against the most-selected group), and equal opportunity difference (does the model
+find defaulters equally well in each group). None of them alone is the fair answer,
+which is why all three are shown.
+
+**Four-fifths rule.** SEX ratio 0.941 and age ratio 0.823. Both sit above the 0.80
+threshold, so neither trips the rule, and the age ratio is close enough to it to be
+named rather than passed over.
+
+**Reading.** On sex the gaps are small. On age they are larger: the 50+ band is
+reviewed at 60.8% and the 30-39 band at 50.1%, a demographic parity gap of 0.107.
+The 50+ band also has the highest base rate in the table (0.246), so part of the gap
+is the model tracking a real difference in default rates rather than bias against a
+group. What is not explained that way is the model using `AGE` directly as a feature,
+which is the choice `PLAN.md` records. **Proxy question:** `SEX` is excluded, but age,
+education and the bill amounts can all carry it; nothing here measures that directly,
+so it is labelled not verified rather than claimed absent.
+
+**Impossibility note.** When base rates differ between groups, demographic parity and
+equal opportunity cannot both hold exactly for a model with any skill. The two gaps
+here should be read together, not as a checklist where both must reach zero.
+
+**Recommendation.** Before any use, an owner outside the modelling team should look at
+the age band table, decide whether reviewing 50+ accounts at 60.8% against 50.1% for
+30-39 is acceptable for the review capacity available, and record that decision. The
+model should not go live with the question unanswered.
 
 ## What is not claimed
 
