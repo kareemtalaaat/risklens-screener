@@ -131,20 +131,23 @@ optimism of a cross-validated estimate.
 
 ## Fairness
 
-| Attribute | Group | n | Base rate | Selection rate | TPR | FPR |
-| --- | --- | --- | --- | --- | --- | --- |
-| SEX | 1 | 2,402 | 0.234 | 0.567 | 0.831 | 0.486 |
-| SEX | 2 | 3,598 | 0.213 | 0.533 | 0.808 | 0.459 |
-| age band | under 30 | 1,912 | 0.223 | 0.585 | 0.845 | 0.510 |
-| age band | 30-39 | 2,198 | 0.206 | 0.501 | 0.810 | 0.421 |
-| age band | 40-49 | 1,341 | 0.233 | 0.541 | 0.788 | 0.466 |
-| age band | 50+ | 549 | 0.246 | 0.608 | 0.822 | 0.539 |
+<!-- numbers:fairness_groups:begin -->
+| Attribute | Group | n | Base rate | Selection rate | TPR | FPR | Precision |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SEX | 1 | 2402 | 0.234 | 0.409 | 0.706 | 0.318 | 0.403 |
+| SEX | 2 | 3598 | 0.213 | 0.391 | 0.701 | 0.307 | 0.382 |
+| age_band | 30-39 | 2198 | 0.206 | 0.369 | 0.689 | 0.287 | 0.384 |
+| age_band | 40-49 | 1341 | 0.233 | 0.383 | 0.689 | 0.290 | 0.419 |
+| age_band | 50+ | 549 | 0.246 | 0.450 | 0.711 | 0.365 | 0.389 |
+| age_band | under 30 | 1912 | 0.223 | 0.427 | 0.726 | 0.341 | 0.379 |
+<!-- numbers:fairness_groups:end -->
 
-| Gap | SEX | Age band |
-| --- | --- | --- |
-| Demographic parity difference | 0.034 | 0.107 |
-| Disparate impact ratio | 0.941 | 0.823 |
-| Equal opportunity difference | 0.023 | 0.057 |
+<!-- numbers:fairness:begin -->
+| Attribute | Demographic parity difference | Disparate impact ratio | Equal opportunity difference |
+| --- | --- | --- | --- |
+| SEX | 0.018 | 0.957 | 0.005 |
+| age_band | 0.080 | 0.821 | 0.037 |
+<!-- numbers:fairness:end -->
 
 **Metric choice.** Three gaps are reported because they answer three different
 questions: demographic parity difference (do the groups get reviewed at the same
@@ -153,13 +156,13 @@ against the most-selected group), and equal opportunity difference (does the mod
 find defaulters equally well in each group). None of them alone is the fair answer,
 which is why all three are shown.
 
-**Four-fifths rule.** SEX ratio 0.941 and age ratio 0.823. Both sit above the 0.80
+**Four-fifths rule.** SEX ratio 0.957 and age ratio 0.821. Both sit above the 0.80
 threshold, so neither trips the rule, and the age ratio is close enough to it to be
 named rather than passed over.
 
 **Reading.** On sex the gaps are small. On age they are larger: the 50+ band is
-reviewed at 60.8% and the 30-39 band at 50.1%, a demographic parity gap of 0.107.
-The 50+ band also has the highest base rate in the table (0.246), so part of the gap
+reviewed at 45.0% and the 30-39 band at 36.9%, a demographic parity gap of 0.080.
+The 50+ band also has the highest base rate in the table, so part of the gap
 is the model tracking a real difference in default rates rather than bias against a
 group. What is not explained that way is the model using `AGE` directly as a feature,
 which is the choice `PLAN.md` records. **Proxy question:** `SEX` is excluded, but age,
@@ -171,7 +174,7 @@ equal opportunity cannot both hold exactly for a model with any skill. The two g
 here should be read together, not as a checklist where both must reach zero.
 
 **Recommendation.** Before any use, an owner outside the modelling team should look at
-the age band table, decide whether reviewing 50+ accounts at 60.8% against 50.1% for
+the age band table, decide whether reviewing 50+ accounts at 45.0% against 36.9% for
 30-39 is acceptable for the review capacity available, and record that decision. The
 model should not go live with the question unanswered.
 

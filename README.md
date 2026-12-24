@@ -183,14 +183,12 @@ is printed in `outputs/shap_additivity.json`.
 
 ## 9. Fairness
 
-| Attribute | Gap | Value |
-| --- | --- | --- |
-| SEX | demographic parity difference | 0.034 |
-| SEX | disparate impact ratio | 0.941 |
-| SEX | equal opportunity difference | 0.023 |
-| Age band | demographic parity difference | 0.107 |
-| Age band | disparate impact ratio | 0.823 |
-| Age band | equal opportunity difference | 0.057 |
+<!-- numbers:fairness:begin -->
+| Attribute | Demographic parity difference | Disparate impact ratio | Equal opportunity difference |
+| --- | --- | --- | --- |
+| SEX | 0.018 | 0.957 | 0.005 |
+| age_band | 0.080 | 0.821 | 0.037 |
+<!-- numbers:fairness:end -->
 
 The full per-group table is in `outputs/fairness_by_group.csv` and in the model
 selection report. **Proxy discussion:** `SEX` is excluded, but age, education and
@@ -258,7 +256,7 @@ sample that no live decision should rest on.
 2. **The 6:1 cost ratio is an assumption.** The sensitivity table shows the threshold moving from 0.24 to 0.11 as the ratio moves from 3 to 10.
 3. **The screen misses the accounts it is most useful for.** Recall is 0.573 among accounts with no repayment delay, against 0.985 among those one to two months late (out-of-fold, intervals do not overlap).
 4. **PR-AUC around 0.52 is modest.** It is well above the 0.22 base rate and far from decisive.
-5. **Age is a feature and produces a real selection-rate gap** (0.107). The choice is documented, not hidden, and no mitigation was applied.
+5. **Age is a feature and produces a real selection-rate gap** (0.080 in the generated table). The choice is documented, not hidden, and no mitigation was applied.
 6. **Proxy risk is unmeasured.** `SEX` is excluded as a feature, but the features that remain can carry it.
 7. **Two education groups are tiny** (41 and 97 accounts) and their rates are flagged, not findings.
 8. **Cross-validated PR-AUC (0.556) is optimistic** against the test result (0.550), as it usually is.
