@@ -4,13 +4,11 @@
 use to decide which accounts to review, when a missed default costs six times a
 wasted review?
 
-**Answer.** A tuned random forest, isotonic-calibrated, at a threshold of **0.17**.
+**Answer.** A tuned random forest with no calibration (the out-of-sample check rejected it), at a threshold of **0.17**.
 On a test set opened once it reaches **PR-AUC 0.521** and **ROC-AUC 0.771**, and at
-that threshold it reviews 2,389 of 6,000 accounts, catching 933 of 1,327
-defaulters (recall 0.703) at precision 0.391, for an expected cost of **3,820
-units** against 7,962 for reviewing nobody and 4,673 for reviewing everybody, all
-measured on the same 6,000 test accounts. At a plain 0.50 threshold the same test
-set costs 5,345 units.
+<!-- numbers:headline:begin -->
+On the 6,000 test accounts the base rate is 22.1% (1,327 defaulters). The policy reviews 2,389 of them (39.8%), catches 933 of the 1,327 defaulters (recall 70.3%) at precision 39.1%, and costs **3,820 units** (0.637 per account). On the same rows, reviewing nobody costs 7,962 units, reviewing everybody costs 4,673 units, and a plain 0.50 threshold costs 5,345 units. Isotonic calibration is **not applied**: fitted on one half of validation and scored on the other, it made the Brier score worse, and the threshold is the one chosen on out-of-fold training scores (0.17).
+<!-- numbers:headline:end -->
 
 ## Data
 
@@ -92,9 +90,15 @@ logistic-LightGBM spread.
 
 | Cost per missed default | Threshold | Share of accounts reviewed | Recall | Expected cost (training) |
 | --- | --- | --- | --- | --- |
-| 3 units | 0.24 | 26.8% | 0.605 | 8,565 |
-| **6 units** | **0.17** | **39.8%** | **0.703** | **3,820** |
-| 10 units | 0.11 | 70.6% | 0.908 | 15,328 |
+<!-- numbers:sensitivity:begin -->
+| Cost per missed default | Cost per review | Best threshold | Share reviewed | Recall | Expected cost (out-of-fold training) |
+| --- | --- | --- | --- | --- | --- |
+| 3 units | 1 unit | 0.24 | 26.8% | 60.5% | 8,565 units |
+| 6 units | 1 unit | 0.17 | 41.1% | 73.4% | 13,001 units |
+| 10 units | 1 unit | 0.11 | 70.6% | 90.8% | 15,328 units |
+
+These costs are out-of-fold training costs, which is where the threshold is chosen. The test-set policy cost above is a different measurement and is not comparable with them.
+<!-- numbers:sensitivity:end -->
 
 The reference points on the test set: reviewing nobody costs 7,962 units,
 reviewing everybody 4,673. At 6:1 the model's policy costs 3,820, so the
@@ -120,7 +124,7 @@ The uncalibrated probabilities are the ones used in the cost calculation, and
 | Precision / recall at 0.17 | 0.391 / 0.703 |
 | Confusion matrix | TP 933, FP 1,456, FN 394, TN 3,217 |
 | Expected cost | 3,820 units (0.637 per account) |
-| Accounts reviewed | 3,279 of 6,000 (54.7%) |
+| Accounts reviewed | 2,389 of 6,000 (39.8%) |
 
 Test PR-AUC (0.521) is below the cross-validated 0.556, which is the ordinary
 optimism of a cross-validated estimate.
