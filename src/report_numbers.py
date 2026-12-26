@@ -149,7 +149,53 @@ def shap():
     )
 
 
+def test_metrics():
+    """The single test evaluation, every figure from the metrics file."""
+    m = read_json("test_metrics.json")
+    refs = read_json("test_reference_costs.json")
+    test = refs["reference_costs_test"]
+    return (
+        f"**Test set, once:** PR-AUC **{m['pr_auc']:.4f}**, ROC-AUC **{m['roc_auc']:.4f}**, "
+        f"precision {pct(m['precision'])}, recall {pct(m['recall'])}, "
+        f"TP {int(m['tp']):,} / FP {int(m['fp']):,} / FN {int(m['fn']):,} / TN {int(m['tn']):,}, "
+        f"reviewing {int(m['n_reviewed']):,} of {int(test['n_defaults']) + int(test['n_paid']):,} accounts "
+        f"({pct(m['share_reviewed'])}). All of it comes from `outputs/test_metrics.json` and "
+        f"`outputs/test_reference_costs.json`."
+    )
+
+
+def cost_table():
+    """Expected cost at the two stated thresholds, beside the naive policies."""
+    m = read_json("test_metrics.json")
+    refs = read_json("test_reference_costs.json")
+    test = refs["reference_costs_test"]
+    policy = refs["policy_cost_at_threshold"]
+    half = refs["policy_cost_at_0_50"]
+    rows = [
+        ("Review nobody", 0, test["review_nobody_units"], 0.0, 0.0),
+        ("Review everybody", int(test["n_defaults"]) + int(test["n_paid"]), test["review_everybody_units"], 1.0, pct(m["base_rate"])),
+        (f"Model at the operating threshold {policy['threshold']}", int(policy["tp"]) + int(policy["fp"]), policy["cost_units"], policy["tp"] / int(test["n_defaults"]), policy["tp"] / (policy["tp"] + policy["fp"])),
+        (f"Model at the reference threshold {half['threshold']}", int(half["tp"]) + int(half["fp"]), half["cost_units"], half["tp"] / int(test["n_defaults"]), half["tp"] / (half["tp"] + half["fp"])),
+    ]
+    lines = [
+        "| Policy | Accounts reviewed | Expected cost (units) | Recall | Precision |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for name, reviewed, cost, recall, precision in rows:
+        precision_text = precision if isinstance(precision, str) else pct(precision)
+        lines.append(f"| {name} | {reviewed:,} | {money(cost)} | {pct(recall)} | {precision_text} |")
+    lines.append("")
+    lines.append(
+        "Expected cost is only defined once a threshold is chosen, which is why the two model rows "
+        "are named by their threshold rather than by the model alone. Both rows use the same frozen "
+        "model on the same 6,000 test accounts; the difference between them is the cutoff."
+    )
+    return "\n".join(lines)
+
+
 BLOCKS = {
+    "test_metrics": test_metrics,
+    "cost_table": cost_table,
     "headline": headline,
     "sensitivity": sensitivity,
     "candidates": candidates,

@@ -7,7 +7,7 @@ selection report for a card lender.
 default costs **6 units** of margin and a wasted review costs **1 unit**.
 
 **Headline.** A tuned random forest with no calibration (the out-of-sample check rejected it), at a threshold of
-**0.17** reaches **PR-AUC 0.521** and **ROC-AUC 0.771** on a test set opened once.
+**0.17** reaches the test figures in the block below, on a test set opened once.
 <!-- numbers:headline:begin -->
 On the 6,000 test accounts the base rate is 22.1% (1,327 defaulters). The policy reviews 2,389 of them (39.8%), catches 933 of the 1,327 defaulters (recall 70.3%) at precision 39.1%, and costs **3,820 units** (0.637 per account). On the same rows, reviewing nobody costs 7,962 units, reviewing everybody costs 4,673 units, and a plain 0.50 threshold costs 5,345 units. Isotonic calibration is **not applied**: fitted on one half of validation and scored on the other, it made the Brier score worse, and the threshold is the one chosen on out-of-fold training scores (0.17).
 <!-- numbers:headline:end -->
@@ -122,10 +122,20 @@ four of five (+0.0104 ± 0.0088). Neither imbalance treatment helps: class weigh
 cost 0.0023 and oversampling 0.0064 PR-AUC, because both move probabilities and
 PR-AUC only sees the ranking.
 
-**Test set, once:** PR-AUC 0.5497, ROC-AUC 0.7736, precision 0.391, recall 0.703,
-TP 933 / FP 1,456 / FN 394 / TN 3,217, expected cost 3,820 units (0.637 per account),
-against 7,962 for reviewing nobody and 4,673 for reviewing everybody on the same rows,
-and 5,345 at a plain 0.50 threshold.
+<!-- numbers:test_metrics:begin -->
+**Test set, once:** PR-AUC **0.5497**, ROC-AUC **0.7736**, precision 39.1%, recall 70.3%, TP 933 / FP 1,456 / FN 394 / TN 3,217, reviewing 2,389 of 6,000 accounts (39.8%). All of it comes from `outputs/test_metrics.json` and `outputs/test_reference_costs.json`.
+<!-- numbers:test_metrics:end -->
+
+<!-- numbers:cost_table:begin -->
+| Policy | Accounts reviewed | Expected cost (units) | Recall | Precision |
+| --- | --- | --- | --- | --- |
+| Review nobody | 0 | 7,962 | 0.0% | 0.0% |
+| Review everybody | 6,000 | 4,673 | 100.0% | 22.1% |
+| Model at the operating threshold 0.17 | 2,389 | 3,820 | 70.3% | 39.1% |
+| Model at the reference threshold 0.5 | 722 | 5,345 | 35.9% | 66.1% |
+
+Expected cost is only defined once a threshold is chosen, which is why the two model rows are named by their threshold rather than by the model alone. Both rows use the same frozen model on the same 6,000 test accounts; the difference between them is the cutoff.
+<!-- numbers:cost_table:end -->
 
 ---
 
