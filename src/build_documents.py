@@ -1,3 +1,4 @@
+import hashlib
 import io
 import re
 from html import escape
@@ -138,7 +139,8 @@ def pdf_bytes(markdown):
             i += 1
         story.append(Paragraph(inline(" ".join(paragraph)), body))
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=44, rightMargin=44, topMargin=40, bottomMargin=40, invariant=1)
+    doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=44, rightMargin=44, topMargin=40, bottomMargin=40, invariant=1,
+                            subject="source-sha256:" + hashlib.sha256(markdown.encode("utf-8")).hexdigest())
     doc.build(story, canvasmaker=canvas.Canvas)
     return buffer.getvalue()
 
@@ -156,7 +158,15 @@ def main(args=None):
     stale = []
     for path, content in files.items():
         current = path.read_bytes() if path.exists() else None
-        if path.suffix == ".md" and current is not None:
+        if path.suffix == ".pdf":
+            expected = "source-sha256:" + hashlib.sha256(report.encode("utf-8")).hexdigest()
+            if current is None or expected.encode() not in current:
+                stale.append(str(path.relative_to(ROOT)))
+                if not options.check:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(content)
+            continue
+        if current is not None:
             current = current.replace(b"\r\n", b"\n")
         if current != content:
             stale.append(str(path.relative_to(ROOT)))
