@@ -6,10 +6,10 @@ selection report for a card lender.
 **What it decides.** Which accounts a lender reviews this month, when a missed
 default costs **6 units** of margin and a wasted review costs **1 unit**.
 
-**Headline.** A tuned random forest with no calibration (the out-of-sample check rejected it), at a threshold of
-**0.17** reaches **PR-AUC 0.521** and **ROC-AUC 0.771** on a test set opened once.
+**Decision.** The tuned random forest uses a threshold of **0.17**. Test PR-AUC is **0.5497** and ROC-AUC is **0.7736**.
+
 <!-- numbers:headline:begin -->
-On the 6,000 test accounts the base rate is 22.1% (1,327 defaulters). The policy reviews 2,389 of them (39.8%), catches 933 of the 1,327 defaulters (recall 70.3%) at precision 39.1%, and costs **3,820 units** (0.637 per account). On the same rows, reviewing nobody costs 7,962 units, reviewing everybody costs 4,673 units, and a plain 0.50 threshold costs 5,345 units. Isotonic calibration is **not applied**: fitted on one half of validation and scored on the other, it made the Brier score worse, and the threshold is the one chosen on out-of-fold training scores (0.17).
+On 6,000 test accounts the default rate is 22.1% (1,327 defaults). The policy reviews 2,389 accounts (39.8%), catches 933 defaults (recall 0.703) and has precision 0.391. Expected cost is 3,820 units (0.637 per account). Reviewing nobody costs 7,962, reviewing everybody costs 4,673, and a threshold of 0.50 costs 5,345 units on the same accounts. Isotonic calibration was not applied after the held-out validation check.
 <!-- numbers:headline:end -->
 
 ---
@@ -58,7 +58,12 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m src.run_all              # all three stages, about 5 minutes
+python -m src.report_numbers --check
 ```
+
+To rebuild only the Markdown and PDF reports from the existing outputs, run
+`python -m src.report_numbers`. The check compares the generated files with
+the checked-in versions, including the README headline and test tables.
 
 The stages can be run separately, which is how they were built and is useful on a
 small machine:
@@ -122,10 +127,7 @@ four of five (+0.0104 ± 0.0088). Neither imbalance treatment helps: class weigh
 cost 0.0023 and oversampling 0.0064 PR-AUC, because both move probabilities and
 PR-AUC only sees the ranking.
 
-**Test set, once:** PR-AUC 0.5497, ROC-AUC 0.7736, precision 0.391, recall 0.703,
-TP 933 / FP 1,456 / FN 394 / TN 3,217, expected cost 3,820 units (0.637 per account),
-against 7,962 for reviewing nobody and 4,673 for reviewing everybody on the same rows,
-and 5,345 at a plain 0.50 threshold.
+**Test results:** PR-AUC 0.5497, ROC-AUC 0.7736, precision 0.391, recall 0.703. TP 933 / FP 1,456 / FN 394 / TN 3,217. Expected cost: 3,820 units.
 
 ---
 
@@ -143,9 +145,7 @@ and 5,345 at a plain 0.50 threshold.
 These costs are out-of-fold training costs, which is where the threshold is chosen. The test-set policy cost above is a different measurement and is not comparable with them.
 <!-- numbers:sensitivity:end -->
 
-Against 7,962 units for reviewing nobody and 4,673 for reviewing everybody, all
-measured on the same 6,000 test accounts, the 6:1 policy saves 853 units against
-reviewing everyone and 4,142 against reviewing nobody. `figures/cost_vs_threshold.png`
+On the same test accounts, the policy saves 853 units against reviewing everybody and 4,142 against reviewing nobody. `figures/cost_vs_threshold.png`
 is the curve.
 
 ---
@@ -255,8 +255,8 @@ sample that no live decision should rest on.
 1. **The data is old and public** (Taiwan, 2005). A 2026 lender's population and products differ, and nothing here transfers without re-fitting.
 2. **The 6:1 cost ratio is an assumption.** The sensitivity table shows the threshold moving from 0.24 to 0.11 as the ratio moves from 3 to 10.
 3. **The screen misses the accounts it is most useful for.** Recall is 0.573 among accounts with no repayment delay, against 0.985 among those one to two months late (out-of-fold, intervals do not overlap).
-4. **PR-AUC around 0.52 is modest.** It is well above the 0.22 base rate and far from decisive.
+4. **Test PR-AUC is 0.5497**. It is well above the 0.22 base rate and far from decisive.
 5. **Age is a feature and produces a real selection-rate gap** (0.080 in the generated table). The choice is documented, not hidden, and no mitigation was applied.
 6. **Proxy risk is unmeasured.** `SEX` is excluded as a feature, but the features that remain can carry it.
 7. **Two education groups are tiny** (41 and 97 accounts) and their rates are flagged, not findings.
-8. **Cross-validated PR-AUC (0.556) is optimistic** against the test result (0.550), as it usually is.
+8. The selected model's CV PR-AUC is 0.5562 and its test PR-AUC is 0.5497. Tuning can make CV estimates optimistic.

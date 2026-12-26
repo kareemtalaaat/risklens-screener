@@ -327,6 +327,9 @@ def main() -> None:
         stage_tune()
     if stage in ("all", "evaluation"):
         stage_evaluation()
+    if stage == "all":
+        from src.report_numbers import main as write_reports
+        write_reports([])
 
 
 if __name__ == "__main__":
