@@ -1,0 +1,8 @@
+{
+  "brier_uncalibrated": 0.14394688747563536,
+  "brier_isotonic": 0.14633361729048616,
+  "brier_gain_out_of_sample": -0.002386729814850802,
+  "use_calibration": false,
+  "fit_rows": 1200,
+  "check_rows": 1200
+}

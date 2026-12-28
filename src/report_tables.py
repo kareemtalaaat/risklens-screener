@@ -226,3 +226,21 @@ def selection():
         f"run from {float(pair['min_fold_difference']):+.4f} to {float(pair['max_fold_difference']):+.4f}, "
         f"so the two are not separable at this sample size and the tie-break decides."
     )
+
+
+def calibration():
+    """The calibration paragraph, from outputs/calibration.json."""
+    data = read_json("calibration.json")
+    used = bool(data["use_calibration"])
+    verdict = ("so calibration is applied" if used else "so calibration is not applied")
+    return (
+        f"Brier score out of sample, on the half of validation the calibration was not fitted on: "
+        f"**{float(data['brier_uncalibrated']):.4f} uncalibrated, "
+        f"{float(data['brier_isotonic']):.4f} after isotonic**, a gain of "
+        f"{float(data['brier_gain_out_of_sample']):+.4f}, {verdict}. The fit used "
+        f"{int(data['fit_rows']):,} rows and the check {int(data['check_rows']):,}. Fitting and "
+        f"scoring on the same rows would have shown an improvement that does not exist, which is why "
+        f"the split inside validation is there. The probabilities used in the cost calculation are the "
+        f"ones this decision left in place, and `figures/reliability_diagram.png` is drawn on the "
+        f"held-out half for the same reason."
+    )

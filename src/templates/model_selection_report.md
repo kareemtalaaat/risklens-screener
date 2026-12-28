@@ -84,12 +84,7 @@ ${cost_summary}
 
 ## Calibration
 
-Brier score out of sample, on the half of validation the calibration was not fitted
-on: **0.1439 uncalibrated, 0.1463 after isotonic**, a gain of -0.0024, so calibration
-is **not** applied. Fitting and scoring on the same rows would have shown an
-improvement that does not exist, which is why the split inside validation is there.
-The uncalibrated probabilities are the ones used in the cost calculation, and
-`figures/reliability_diagram.png` is drawn on the held-out half for the same reason.
+${calibration_paragraph}
 
 ## The test set
 

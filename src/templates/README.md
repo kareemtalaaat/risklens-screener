@@ -42,7 +42,7 @@ with Python 3.11 on CPU. The brief's own copy of the data is `c3-t10-course-data
 | --- | --- |
 | Prior baseline | `src/models.py`, the `DummyClassifier` arm of the comparison |
 | Logistic regression | `src/models.py`, `build_pipeline`, scaler inside the fold |
-| Random forest | `src/models.py`, `build_pipeline`; searched by `src/tune.py` |
+| Random forest | `src/models.py::candidates` builds the pipeline and `src/models.py::tune_random_forest` searches it |
 | LightGBM | `src/models.py`, `fit_with_early_stopping`, early stopping on validation |
 | Isotonic calibration | `src/evaluate.py`, `calibration_decision`, fitted on validation only |
 | Threshold | `src/evaluate.py`, scanned on out-of-fold training probabilities |

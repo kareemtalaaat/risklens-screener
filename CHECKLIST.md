@@ -77,7 +77,65 @@ round rather than a wording fix.
 | SHAP values reported in log-odds, not probability | 13 | convert to probability, state the conversion and the base value |
 | README refers to code that does not exist | Maintainability, acceptance 4 | every referenced function and file checked to exist by a test |
 
+
 ## Walk
 
-Filled in at the end of the round, one row per item, with the file and field checked. Anything not met
-is stated here rather than substituted.
+Checked against the files on 28 December 2026, after the run that produced commit 1078ebf. Every
+`met` below names where it was checked. Anything not verified this round stays `todo` with what
+remains, rather than being claimed.
+
+| # | Status | Checked in |
+| --- | --- | --- |
+| 1 | met | `src/data.py:17-21` prints shape, columns, default rate and dtypes after renaming the target and dropping the ID |
+| 2 | met | `src/data.py:28-34` records undocumented codes (`EDUCATION` 0, `MARRIAGE` 0) and merges `EDUCATION` 0 into `others`; README section 2 explains the treatment |
+| 3 | met | `src/data.py:47-51` one stratified split, `random_state=SEED`, validation carved from the training part only |
+| 4 | met | `src/config.py` `EXCLUDED_FEATURES` keeps `SEX` and `MARRIAGE` out of the features; README section 2 states the policy and why `AGE` is kept |
+| 5 | met | `outputs/model_comparison.csv` carries PR-AUC and ROC-AUC mean and sd, fit time, and each candidate's own cost-minimising threshold and expected cost; the report's Results table is generated from it |
+| 6 | met | `outputs/treatment_comparison.csv`: no treatment, class weights, in-fold oversampling, each with PR-AUC and expected cost; generated table in the report |
+| 7 | met | `outputs/tuned_candidates.csv`; search ranges printed in the report from `src/models.py::LGB_SPACE` and `RF_SPACE`, the objects the search iterates over |
+| 8 | met, with a stated change | one rule now: `src/config.py::TIE_BREAK_RULE`, applied by `src/models.py::select_by_rule`, quoted verbatim in the report and printed by the run. The three earlier wordings disagreed; this round consolidated them, and the rule text was tightened at the same time. `select_by_rule` raises rather than guessing when the paired spread is missing |
+| 9 | met | `outputs/threshold_scan.csv`, `outputs/threshold_sensitivity.csv`; the sensitivity table in the report is generated from the second |
+| 10 | met | `outputs/calibration.json` (written this round) and the generated Calibration paragraph: Brier uncalibrated against isotonic on the held-out half, and the decision recorded |
+| 11 | met | `outputs/test_metrics.json`, `outputs/test_reference_costs.json`; generated test table in the report |
+| 12 | met | `outputs/permutation_importance.csv` and `outputs/permutation_with_noise.csv`; the Explanations section states the correlated-bill caveat |
+| 13 | met | `outputs/shap_additivity.json` in probability units (max gap 2.22e-15 over 6,000 rows); `figures/shap_bar.png`, `shap_beeswarm.png` and three waterfalls (correct high risk, correct low risk, false negative) |
+| 14 | met | `outputs/fairness_by_group.csv` and `outputs/fairness_gaps.json`; generated tables in the report for `SEX` and the age band |
+| 15 | met | `outputs/segment_errors.csv` with `EDUCATION`, `age_band` and `pay0_band` segments, bootstrap intervals and small-segment flags; the report states they are out-of-fold and exploratory and names the code-0 group |
+| 16 | met | `report/model_selection_report.md` now carries all twelve sections in the brief's order; `ai_audit_log.md` exists |
+
+| Non-functional | Status | Checked in |
+| --- | --- | --- |
+| Reproducibility | met | `SEED` in `src/config.py`, versions in `requirements.txt`, one command in README |
+| No data leakage | met, one item open | pipelines fit inside each fold; the early-stopping eval set is transformed only. Open: the README should name each fit site line by line for acceptance 4 |
+| Performance | met | comparison 41 s, tuning about 95 s, evaluation about 30 s, documents 2 s |
+| Maintainability | met | one pass over the folds per candidate (`src/models.py::_cv_scores`) replaced three separate CV runs |
+| Documentation | met | README sections cover problem, data, protocol, run, results, limitations |
+| Portability | met | `pathlib` throughout, no platform-specific calls |
+| Privacy and honesty | met | the report states the data is public and old and makes no causal claim |
+
+| Deliverable | Status | Checked in |
+| --- | --- | --- |
+| Repository with code, requirements, gitignore, README | met | repository root |
+| Report with the twelve required sections | met | `report/model_selection_report.md` headings |
+| Results as CSV and figures as images in an outputs folder | met | `outputs/`, `figures/` |
+| Decision rule committed before the final comparison | met, with the change above | `PLAN.md` is in the early history; `config.TIE_BREAK_RULE` was consolidated in 4d855dc |
+| AI audit log with verdicts and reasons | met | `ai_audit_log.md` |
+
+| Acceptance | Status | Checked in |
+| --- | --- | --- |
+| 1 test set used once | met | `src/run_all.py` evaluation stage is the only reader of the test split |
+| 2 comparison table with baseline and three models | met | generated Results table |
+| 3 threshold on out-of-fold, 3/6/10 sensitivity | met | threshold files and generated table |
+| 4 every fit inside a pipeline or fold, and the README names where | open | the code does it; the README line-by-line fit audit is the remaining item |
+| 5 SHAP plots, additivity, noise near the bottom | met | figures, `shap_additivity.json`, permutation files |
+| 6 fairness table and three disparity measures | met | generated fairness tables |
+| 7 segment table with intervals and small flags | met | `outputs/segment_errors.csv` |
+| 8 identical tables twice, six limitations | partly | documents are regenerated and `--check` passes; the two-run identity check and a six-item Limitations count need one more pass |
+
+**What this round fixed that the review named:** the three tie-break rules (one rule now), expected
+cost per model and per treatment (new columns and a new table), search ranges taken from the code,
+and the six missing report sections. It also found two defects the review did not name:
+`build_documents.py` had no `__main__` guard, so the documented document build and its check were
+no-ops and the README and report on disk were stale; and the README named `src/tune.py`, which does
+not exist. Both are fixed, and `tests/test_doc_references.py` now fails if a document names a file or
+function that is not there.

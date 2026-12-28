@@ -107,12 +107,7 @@ On the same test accounts, the policy saves 853 units against reviewing everybod
 
 ## Calibration
 
-Brier score out of sample, on the half of validation the calibration was not fitted
-on: **0.1439 uncalibrated, 0.1463 after isotonic**, a gain of -0.0024, so calibration
-is **not** applied. Fitting and scoring on the same rows would have shown an
-improvement that does not exist, which is why the split inside validation is there.
-The uncalibrated probabilities are the ones used in the cost calculation, and
-`figures/reliability_diagram.png` is drawn on the held-out half for the same reason.
+Brier score out of sample, on the half of validation the calibration was not fitted on: **0.1439 uncalibrated, 0.1463 after isotonic**, a gain of -0.0024, so calibration is not applied. The fit used 1,200 rows and the check 1,200. Fitting and scoring on the same rows would have shown an improvement that does not exist, which is why the split inside validation is there. The probabilities used in the cost calculation are the ones this decision left in place, and `figures/reliability_diagram.png` is drawn on the held-out half for the same reason.
 
 ## The test set
 

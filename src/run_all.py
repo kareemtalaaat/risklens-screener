@@ -184,6 +184,9 @@ def stage_evaluation() -> None:
         curves["isotonic, out of sample"] = evaluate.reliability(
             calib["isotonic_check"].predict(calib["check_proba"]), calib["check_y"])
     plot_reliability(curves, FIG / "reliability_diagram.png")
+    (OUT / "calibration.json").write_text(json.dumps(
+        {k: v for k, v in calib.items()
+         if isinstance(v, (int, float, bool, str, type(None)))}, indent=2), encoding="utf-8")
     print(f"Brier on the held-out half of validation: uncalibrated "
           f"{calib['brier_uncalibrated']:.4f} | isotonic {calib['brier_isotonic']:.4f} | "
           f"gain {calib['brier_gain_out_of_sample']:.4f} | use calibration: "
