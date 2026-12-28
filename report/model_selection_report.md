@@ -13,12 +13,7 @@ On 6,000 test accounts the default rate is 22.1% (1,327 defaults). The policy re
 
 ## Data
 
-The UCI "default of credit card clients" file: 30,000 accounts, 23 predictors,
-`default payment next month` at **22.12%**. One stratified 80/20 split
-(`random_state=42`) gives 24,000 training accounts (with a 10% validation slice
-carved out for early stopping) and 6,000 test accounts. `SEX` and `MARRIAGE` are
-kept beside every split and are never features; `AGE` is a feature, banded for
-reporting. `PLAN.md` records those decisions, written before the first fit.
+The UCI "default of credit card clients" file: 30,000 accounts, 23 predictors, `default payment next month` at **22.12%**. One stratified 80/20 split (`random_state=42`) gives 21,600 training accounts (with a 10% validation slice carved out for early stopping) and 6,000 test accounts. `SEX` and `MARRIAGE` are kept beside every split and are never features; `AGE` is a feature, banded for reporting. `PLAN.md` records those decisions, written before the first fit.
 
 ## Protocol
 
@@ -149,12 +144,9 @@ against the most-selected group), and equal opportunity difference (does the mod
 find defaulters equally well in each group). None of them alone is the fair answer,
 which is why all three are shown.
 
-**Four-fifths rule.** SEX ratio 0.957 and age ratio 0.821. Both sit above the 0.80
-threshold, so neither trips the rule, and the age ratio is close enough to it to be
-named rather than passed over.
+**Four-fifths rule.** SEX ratio 0.957 and age ratio 0.821. Both sit above the 0.80 threshold, so neither trips the rule, and the age ratio is close enough to it to be named rather than passed over.
 
-**Reading.** On sex the gaps are small. On age they are larger: the 50+ band is
-reviewed at 45.0% and the 30-39 band at 36.9%, a demographic parity gap of 0.080.
+**Reading.** On sex the gaps are small. On age they are larger: the 50+ band is reviewed at 45.0% and the 30-39 band at 36.9%, a demographic parity gap of 0.080.
 The 50+ band also has the highest base rate in the table, so part of the gap
 is the model tracking a real difference in default rates rather than bias against a
 group. What is not explained that way is the model using `AGE` directly as a feature,
@@ -166,10 +158,7 @@ so it is labelled not verified rather than claimed absent.
 equal opportunity cannot both hold exactly for a model with any skill. The two gaps
 here should be read together, not as a checklist where both must reach zero.
 
-**Recommendation.** Before any use, an owner outside the modelling team should look at
-the age band table, decide whether reviewing 50+ accounts at 45.0% against 36.9% for
-30-39 is acceptable for the review capacity available, and record that decision. The
-model should not go live with the question unanswered.
+**Recommendation.** Before any use, an owner outside the modelling team should look at the age band table, decide whether reviewing 50+ accounts at 45.0% against 36.9% for 30-39 is acceptable for the review capacity available, and record that decision. The demographic parity difference on this attribute is 0.080 and the disparate impact ratio is 0.821. The model should not go live with the question unanswered.
 
 ## Explanations
 

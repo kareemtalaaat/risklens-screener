@@ -66,7 +66,11 @@ def values():
         "selection_paragraph": tables.selection(), "shap": tables.shap(),
         "segment_table": tables.segment(),
         "paired_table": tables.paired(), "tuning_paragraph": tables.tuning(),
-        "search_ranges": tables.search_ranges(), "rule_short": tables.rule_short(), "calibration_paragraph": tables.calibration(),
+        "search_ranges": tables.search_ranges(), "rule_short": tables.rule_short(),
+        "calibration_paragraph": tables.calibration(),
+        "data_summary": tables.data_summary(), "data_bullets": tables.data_bullets(),
+        "fairness_recommendation": tables.fairness_recommendation(),
+        "four_fifths": tables.four_fifths(), "age_reading": tables.age_reading(),
     }
 
 

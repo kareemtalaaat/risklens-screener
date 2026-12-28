@@ -86,8 +86,7 @@ paths are built with `pathlib` from `src/config.py`.
 
 The first thing the code prints, and what `src/data.py` records:
 
-- shape **30,000 x 25**, 23 predictors, one ID, one target;
-- target renamed to `default_next_month`, default rate **22.12%**;
+${data_bullets}
 - every column is `int64` in the file, so the categorical ones are coded integers;
 - **undocumented codes found:** `EDUCATION` contains 0, which the dataset documentation does not define, and `MARRIAGE` contains 0. `EDUCATION` 0 is treated as missing and merged into `others` (4); 5 and 6 stay as the documented "unknown" levels. `MARRIAGE` is not a feature, so its 0 is left in the data and only recorded.
 
@@ -170,10 +169,7 @@ what matters.
 **−0.0006**, effectively zero, against 0.176 for `PAY_0`.
 
 **SHAP.** Bar, beeswarm and three waterfalls (a correct high-risk case, a correct
-low-risk case and a false negative) are in `figures/`. Additivity is checked on
-every row: the SHAP sum plus the base value reproduces `predict_proba` to
-**2.22e-15** across 6,000 accounts, and the check for the false-negative example
-is printed in `outputs/shap_additivity.json`.
+low-risk case and a false negative) are in `figures/`. ${shap}
 
 ---
 

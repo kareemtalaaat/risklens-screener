@@ -253,3 +253,76 @@ def rule_short():
             f"`src/config.py::TIE_BREAK_RULE` and is applied by `src/models.py::select_by_rule`; this "
             f"row is generated from that constant, so the report cannot state a different rule from "
             f"the one the run used.")
+
+
+def data_summary():
+    """The data paragraph and its README bullets, from outputs/data_summary.json."""
+    d = read_json("data_summary.json")
+    return (
+        f"The UCI \"default of credit card clients\" file: {int(d['n_rows']):,} accounts, "
+        f"{int(d['n_predictors'])} predictors, `default payment next month` at "
+        f"**{100 * float(d['default_rate']):.2f}%**. One stratified "
+        f"{100 * (1 - float(d['test_share'])):.0f}/{100 * float(d['test_share']):.0f} split "
+        f"(`random_state=42`) gives {int(d['n_train']):,} training accounts (with a "
+        f"{100 * float(d['validation_share_of_train']):.0f}% validation slice carved out for early "
+        f"stopping) and {int(d['n_test']):,} test accounts. `SEX` and `MARRIAGE` are kept beside every "
+        f"split and are never features; `AGE` is a feature, banded for reporting. `PLAN.md` records "
+        f"those decisions, written before the first fit."
+    )
+
+
+def data_bullets():
+    """The README's data bullets, from the same file."""
+    d = read_json("data_summary.json")
+    return (
+        f"- shape **{int(d['n_rows']):,} x {int(d['n_columns_raw'])}**, {int(d['n_predictors'])} "
+        f"predictors, one ID, one target;\n"
+        f"- target renamed to `default_next_month`, default rate "
+        f"**{100 * float(d['default_rate']):.2f}%**;\n"
+        f"- split **{int(d['n_train']):,} / {int(d['n_val']):,} / {int(d['n_test']):,}** "
+        f"(train / validation / test), stratified on the target;"
+    )
+
+
+def fairness_recommendation():
+    """The age-band recommendation, from the fairness tables rather than typed into the template."""
+    rows = [r for r in read_csv("fairness_by_group.csv")
+            if r["attribute"] == "age_band" and r.get("age_band")]
+    rows.sort(key=lambda r: -float(r["selection_rate"]))
+    top, bottom = rows[0], rows[-1]
+    gaps = {g["attribute"]: g for g in read_json("fairness_gaps.json")}
+    parity = float(gaps["age_band"]["demographic_parity_difference"])
+    impact = float(gaps["age_band"]["disparate_impact_ratio"])
+    return (
+        f"Before any use, an owner outside the modelling team should look at the age band table, decide "
+        f"whether reviewing {top['age_band']} accounts at {100 * float(top['selection_rate']):.1f}% "
+        f"against {100 * float(bottom['selection_rate']):.1f}% for {bottom['age_band']} is acceptable "
+        f"for the review capacity available, and record that decision. The demographic parity "
+        f"difference on this attribute is {parity:.3f} and the disparate impact ratio is {impact:.3f}. "
+        f"The model should not go live with the question unanswered."
+    )
+
+
+def four_fifths():
+    """The four-fifths sentence, from the gaps file."""
+    gaps = {g["attribute"]: g for g in read_json("fairness_gaps.json")}
+    sex = float(gaps["SEX"]["disparate_impact_ratio"])
+    age = float(gaps["age_band"]["disparate_impact_ratio"])
+    above = [name for name, ratio in (("sex", sex), ("age", age)) if ratio >= 0.80]
+    verdict = ("Both sit above the 0.80 threshold, so neither trips the rule, and the age ratio is "
+               "close enough to it to be named rather than passed over." if len(above) == 2 else
+               f"{', '.join(above)} sit above 0.80; the other does not.")
+    return f"SEX ratio {sex:.3f} and age ratio {age:.3f}. {verdict}"
+
+
+def age_reading():
+    """The age-band reading, from the fairness table."""
+    rows = [r for r in read_csv("fairness_by_group.csv")
+            if r["attribute"] == "age_band" and r.get("age_band")]
+    rows.sort(key=lambda r: -float(r["selection_rate"]))
+    top, bottom = rows[0], rows[-1]
+    gaps = {g["attribute"]: g for g in read_json("fairness_gaps.json")}
+    return (f"the {top['age_band']} band is reviewed at {100 * float(top['selection_rate']):.1f}% "
+            f"and the {bottom['age_band']} band at {100 * float(bottom['selection_rate']):.1f}%, a "
+            f"demographic parity gap of "
+            f"{float(gaps['age_band']['demographic_parity_difference']):.3f}")

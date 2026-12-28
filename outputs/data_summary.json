@@ -1,0 +1,11 @@
+{
+  "n_rows": 30000,
+  "n_columns_raw": 25,
+  "n_predictors": 23,
+  "default_rate": 0.2212,
+  "n_train": 21600,
+  "n_val": 2400,
+  "n_test": 6000,
+  "test_share": 0.2,
+  "validation_share_of_train": 0.1
+}

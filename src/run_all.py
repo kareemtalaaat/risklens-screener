@@ -59,8 +59,22 @@ def plot_reliability(curves: dict, path) -> None:
 
 def stage_compare() -> None:
     OUT.mkdir(exist_ok=True)
+    raw = data.load_raw()
     df = data.clean(data.load_raw())
     train, val, test = data.split(df)
+    # The documents quote the shape, the default rate and the split sizes. They are written here so
+    # the documents can be generated from them instead of carrying typed numbers.
+    (OUT / "data_summary.json").write_text(json.dumps({
+        "n_rows": int(len(df)),
+        "n_columns_raw": int(raw.shape[1]),
+        "n_predictors": int(raw.shape[1] - 2),
+        "default_rate": float(df[TARGET].mean()),
+        "n_train": int(len(train)),
+        "n_val": int(len(val)),
+        "n_test": int(len(test)),
+        "test_share": float(len(test) / len(df)),
+        "validation_share_of_train": float(len(val) / (len(train) + len(val))),
+    }, indent=2) + "\n", encoding="utf-8")
 
     print("\n=== candidates, no treatment ===")
     plain = models.compare(train, weighted=False)
