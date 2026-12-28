@@ -321,9 +321,9 @@ def main() -> None:
     stage = sys.argv[1] if len(sys.argv) > 1 else "all"
     FIG.mkdir(exist_ok=True)
     OUT.mkdir(exist_ok=True)
-    if stage in ("all", "compare"):
+    if stage in ("all", "selection", "compare"):
         stage_compare()
-    if stage in ("all", "tune"):
+    if stage in ("all", "selection", "tune"):
         stage_tune()
     if stage in ("all", "evaluation"):
         stage_evaluation()
