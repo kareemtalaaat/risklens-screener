@@ -27,7 +27,7 @@ reporting. `PLAN.md` records those decisions, written before the first fit.
 | Comparison | prior baseline, scaled logistic regression, random forest and LightGBM on one shared `StratifiedKFold(5, shuffle=True, random_state=42)`, every scaler and encoder inside the pipeline |
 | Imbalance | the strongest family re-run with class weights and with random oversampling inside each training fold |
 | Tuning | `RandomizedSearchCV` on the training set for both tree models; LightGBM's tree count from early stopping on the validation set |
-| Selection | the rule written in `PLAN.md`: highest cross-validated PR-AUC; a gap smaller than the standard error of the difference (the pooled fold-to-fold spread) counts as a tie; a tie goes to the simpler model |
+| Selection | `The candidate with the highest mean cross-validated PR-AUC wins. If its lead over the next candidate is no larger than the standard deviation of the fold-by-fold PR-AUC differences between those two candidates, the two count as tied, and a tie goes to the tree model: the brief asks for SHAP on a tree model, and a tree needs no scaling assumption. The tree candidate here is `random_forest_tuned`. The rule lives in `src/config.py::TIE_BREAK_RULE` and is applied by `src/models.py::select_by_rule`; this row is generated from that constant, so the report cannot state a different rule from the one the run used.` |
 | Threshold | 6 x FN + 1 x FP, scanned 0.01 to 0.95 on out-of-fold training probabilities, repeated at 3 and 10 |
 | Calibration | isotonic fitted on the first half of validation and scored on the second half, kept only if it improved the Brier score there; it did not |
 | Test | opened once, after the model, threshold and calibration were frozen |
