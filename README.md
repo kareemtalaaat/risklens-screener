@@ -103,7 +103,7 @@ cannot quietly reintroduce them.
 | Split | one stratified 80/20 split, `random_state=42`; a 10% validation slice of the training part for early stopping only |
 | Cross-validation | one `StratifiedKFold(5, shuffle=True, random_state=42)` reused by every model |
 | Imbalance | no treatment, class weights, and random oversampling inside each training fold, for the strongest family |
-| Tuning | `RandomizedSearchCV` on the training set; LightGBM's tree count from early stopping on validation (157 trees) |
+| Tuning | `RandomizedSearchCV` on the training set; LightGBM's tree count from early stopping on validation (145 trees, with the validation rows only transformed by the training-fitted preprocessor) |
 | Selection | the rule in `PLAN.md`: highest CV PR-AUC, a gap inside the fold spread is a tie, a tie goes to the tree model |
 | Threshold | 6 x FN + 1 x FP on out-of-fold training probabilities, scanned 0.01 to 0.95, repeated at 3 and 10 |
 | Calibration | isotonic fitted on the first half of validation, scored on the second half: Brier 0.1439 uncalibrated against 0.1463 isotonic, so it was **not** used |

@@ -65,9 +65,27 @@ one.
 
 **Tuning.** LightGBM: `n_estimators=300, learning_rate=0.05, num_leaves=15,
 min_child_samples=10, subsample=1.0, subsample_freq=1, colsample_bytree=1.0`,
-CV PR-AUC 0.5573, with 157 trees chosen by early stopping on the validation set.
+CV PR-AUC 0.5573, with 145 trees chosen by early stopping on the validation set.
 Random forest: `n_estimators=80, max_depth=8, min_samples_leaf=20, max_features=sqrt`,
 CV PR-AUC 0.5562. Logistic, untuned, 0.5083.
+
+**The validation rows are transformed, never fitted.** The early-stopping eval set is built from
+the preprocessor that was fitted on the training rows only:
+
+```python
+prep = preprocessor(train)           # fitted on training rows
+X_tr_t = prep.fit_transform(X_tr)    # training: fit and transform
+X_val_t = prep.transform(X_val)      # validation: transform only
+model.fit(X_tr_t, y_tr, eval_set=[(X_val_t, y_val)],
+          eval_metric="average_precision", callbacks=[lgb.early_stopping(50)])
+```
+
+The earlier version built the eval set with `prep.fit_transform(X_val)`, which refitted the
+imputer, the scaler and the one-hot encoder on the validation rows before the tree count was
+chosen, so the count was picked on a representation that had already seen the validation data.
+With the validation rows only transformed, early stopping picks **145 trees** instead of the
+**157** it produced before the change, and the LightGBM CV PR-AUC is 0.5573. Every table in this
+report, and the frozen model's test numbers, come from the run after the change.
 
 Search ranges, both models, `RandomizedSearchCV`, 5 folds: `n_estimators` 100-400,
 `learning_rate` 0.02-0.2 (log), `num_leaves` 7-31, `min_child_samples` 5-40,

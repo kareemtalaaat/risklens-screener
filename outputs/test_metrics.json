@@ -17,7 +17,7 @@
   "reference_cost_review_nobody_units": 7962.0,
   "reference_cost_review_everybody_units": 4673.0,
   "cost_at_threshold_0_50_units": 5345.0,
-  "trees_from_early_stopping": 157,
+  "trees_from_early_stopping": 145,
   "calibration_used": false,
   "cv_pr_auc_lightgbm": 0.557340039583462,
   "cv_pr_auc_random_forest": 0.5562387961287857
