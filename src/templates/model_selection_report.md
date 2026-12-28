@@ -139,8 +139,10 @@ ${segment_table}
 These are out-of-fold predictions on the training part, not the test set, so every line is
 exploratory: a hypothesis to check on the next cohort rather than a result. Segments under 100 rows
 are flagged, and their confidence intervals are wide by construction. The PAY_0 bands are the
-repayment-status codes grouped in code, with the code-0 segment (no months of delay) shown on its own
-so the largest and most stable group is visible rather than folded into a band.
+repayment-status codes grouped in code and labelled by what the dataset's description says they mean:
+-1 is paid in full, 1 to 9 is a payment delay in months. The description does not define -2 or 0, so
+those two are named as undefined rather than given an invented meaning, and each is shown as its own
+group rather than folded into a band.
 
 ## Decision
 

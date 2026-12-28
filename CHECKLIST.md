@@ -100,7 +100,7 @@ remains, rather than being claimed.
 | 12 | met | `outputs/permutation_importance.csv` and `outputs/permutation_with_noise.csv`; the Explanations section states the correlated-bill caveat |
 | 13 | met | `outputs/shap_additivity.json` in probability units (max gap 2.22e-15 over 6,000 rows); `figures/shap_bar.png`, `shap_beeswarm.png` and three waterfalls (correct high risk, correct low risk, false negative) |
 | 14 | met | `outputs/fairness_by_group.csv` and `outputs/fairness_gaps.json`; generated tables in the report for `SEX` and the age band |
-| 15 | met | `outputs/segment_errors.csv` with `EDUCATION`, `age_band` and `pay0_band` segments, bootstrap intervals and small-segment flags; the report states they are out-of-fold and exploratory and names the code-0 group |
+| 15 | met | `outputs/segment_errors.csv` with `EDUCATION`, `age_band` and `pay0_band` segments, bootstrap intervals and small-segment flags; the report states they are out-of-fold and exploratory. The PAY_0 bands are labelled from the dataset's description (-1 paid in full, 1-9 a delay in months) and the two codes it does not define, -2 and 0, are named as undefined rather than given an invented meaning |
 | 16 | met | `report/model_selection_report.md` now carries all twelve sections in the brief's order; `ai_audit_log.md` exists |
 
 | Non-functional | Status | Checked in |

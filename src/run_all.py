@@ -213,8 +213,13 @@ def stage_evaluation() -> None:
 
     print("\n=== segment error analysis on out-of-fold training predictions ===")
     oof_frame = train.copy()
-    oof_frame["pay0_band"] = pd.cut(oof_frame["PAY_0"], bins=[-3, -1, 0, 2, 9],
-                                    labels=["no delay", "paid duly", "1-2 months", "3+ months"])
+    # PAY_0 bands, labelled by what the dataset's description says each code means. The description
+    # defines -1 as paid in full and 1-9 as a payment delay in months; it does not define -2 or 0, so
+    # those two are named as undefined rather than given an invented meaning.
+    oof_frame["pay0_band"] = pd.cut(
+        oof_frame["PAY_0"], bins=[-3, -1, 0, 2, 9],
+        labels=["paid in full or -2 (undefined)", "0 (undefined: not a delay)",
+                "1-2 months late", "3+ months late"])
     segments = pd.concat([
         evaluate.segment_analysis(oof_frame, oof, threshold, "EDUCATION"),
         evaluate.segment_analysis(oof_frame, oof, threshold, AGE_BAND),

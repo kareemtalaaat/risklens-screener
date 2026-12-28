@@ -186,16 +186,18 @@ individual importances are read together rather than ranked against each other.
 | age_band under 30 | 6944 | 0.230 | 0.760 (0.740-0.780) | 0.396 (0.378-0.413) | False |
 | age_band 40-49 | 4585 | 0.226 | 0.717 (0.689-0.744) | 0.407 (0.386-0.429) | False |
 | age_band 30-39 | 8133 | 0.204 | 0.709 (0.687-0.731) | 0.382 (0.365-0.400) | False |
-| pay0_band 1-2 months | 4633 | 0.491 | 0.985 (0.979-0.989) | 0.516 (0.500-0.530) | False |
-| pay0_band no delay | 6080 | 0.151 | 0.573 (0.541-0.605) | 0.254 (0.235-0.273) | False |
-| pay0_band 3+ months | 314 | 0.720 | 1.000 (1.000-1.000) | 0.720 (0.672-0.768) | False |
-| pay0_band paid duly | 10573 | 0.129 | 0.377 (0.351-0.403) | 0.240 (0.222-0.259) | False |
+| pay0_band 1-2 months late | 4633 | 0.491 | 0.985 (0.979-0.989) | 0.516 (0.500-0.530) | False |
+| pay0_band paid in full or -2 (undefined) | 6080 | 0.151 | 0.573 (0.541-0.605) | 0.254 (0.235-0.273) | False |
+| pay0_band 3+ months late | 314 | 0.720 | 1.000 (1.000-1.000) | 0.720 (0.672-0.768) | False |
+| pay0_band 0 (undefined: not a delay) | 10573 | 0.129 | 0.377 (0.351-0.403) | 0.240 (0.222-0.259) | False |
 
 These are out-of-fold predictions on the training part, not the test set, so every line is
 exploratory: a hypothesis to check on the next cohort rather than a result. Segments under 100 rows
 are flagged, and their confidence intervals are wide by construction. The PAY_0 bands are the
-repayment-status codes grouped in code, with the code-0 segment (no months of delay) shown on its own
-so the largest and most stable group is visible rather than folded into a band.
+repayment-status codes grouped in code and labelled by what the dataset's description says they mean:
+-1 is paid in full, 1 to 9 is a payment delay in months. The description does not define -2 or 0, so
+those two are named as undefined rather than given an invented meaning, and each is shown as its own
+group rather than folded into a band.
 
 ## Decision
 
