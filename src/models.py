@@ -213,26 +213,27 @@ def tune_random_forest(train: pd.DataFrame, n_iter: int = 3):
 def fit_with_early_stopping(train: pd.DataFrame, val: pd.DataFrame, params: dict):
     X_tr, y_tr = train[feature_columns(train)], train[TARGET]
     X_val, y_val = val[feature_columns(val)], val[TARGET]
+    # The preprocessor is fitted on the training rows only, and the validation rows are passed
+    # through transform. Fitting it again on the validation rows would leak their distributions
+    # (and, for the target encoder, their labels) into the early-stopping decision.
     prep = preprocessor(train)
-    pipe = Pipeline(
-        [
-            ("prep", prep),
-            ("model", lgb.LGBMClassifier(
-                n_estimators=2000, learning_rate=params.get("learning_rate", 0.05),
-                num_leaves=params.get("num_leaves", 31),
-                min_child_samples=params.get("min_child_samples", 20),
-                subsample=params.get("subsample", 0.9), subsample_freq=1,
-                colsample_bytree=params.get("colsample_bytree", 0.9),
-                random_state=SEED, verbose=-1,
-            )),
-        ]
+    X_tr_t = prep.fit_transform(X_tr)
+    X_val_t = prep.transform(X_val)
+    model = lgb.LGBMClassifier(
+        n_estimators=2000, learning_rate=params.get("learning_rate", 0.05),
+        num_leaves=params.get("num_leaves", 31),
+        min_child_samples=params.get("min_child_samples", 20),
+        subsample=params.get("subsample", 0.9), subsample_freq=1,
+        colsample_bytree=params.get("colsample_bytree", 0.9),
+        random_state=SEED, verbose=-1,
     )
-    pipe.fit(
-        X_tr, y_tr,
-        model__eval_set=[(prep.fit_transform(X_val), y_val)],
-        model__eval_metric="average_precision",
-        model__callbacks=[lgb.early_stopping(50, verbose=False)],
+    model.fit(
+        X_tr_t, y_tr,
+        eval_set=[(X_val_t, y_val)],
+        eval_metric="average_precision",
+        callbacks=[lgb.early_stopping(50, verbose=False)],
     )
+    pipe = Pipeline([("prep", prep), ("model", model)])
     best_iter = int(pipe.named_steps["model"].best_iteration_ or 0)
     print(f"early stopping picked {best_iter} trees on the validation set")
     return pipe, best_iter
