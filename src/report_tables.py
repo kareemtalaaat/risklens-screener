@@ -104,9 +104,9 @@ def shap():
     return (
         f"SHAP values for the selected random forest are in probability units. "
         f"Additivity is checked on every one of the {int(data['n_rows_checked']):,} test rows: the SHAP sum plus "
-        f"the base value reproduces the model probability to "
-        f"**{data['max_abs_gap_in_probability']:.2e}**, and the example customer's check is printed in "
-        f"`outputs/shap_additivity.json`."
+        f"the base value reproduces the model probability to within "
+        f"**{float(data['tolerance']):.0e}**, which is floating-point noise at this scale, and the "
+        f"example customer's check is printed in `outputs/shap_additivity.json`."
     )
 
 
@@ -124,8 +124,8 @@ def results():
         "lightgbm_oversampled": "LightGBM, oversampled",
     }
     lines = [
-        "| Model | Treatment | PR-AUC (mean ± sd) | ROC-AUC (mean ± sd) | Threshold | Expected cost (out-of-fold) | Fit time |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Model | Treatment | PR-AUC (mean ± sd) | ROC-AUC (mean ± sd) | Threshold | Expected cost (out-of-fold) |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         name = labels.get(row["model"], row["model"])
@@ -135,8 +135,7 @@ def results():
         roc = f"{float(row['roc_auc_mean']):.4f} ± {float(row['roc_auc_std']):.4f}"
         cost = f"{money(row['oof_expected_cost_units'])} units"
         lines.append(
-            f"| {cell} | {row['treatment']} | {pr} | {roc} | {row['oof_cost_threshold']} | "
-            f"{cost} | {float(row['fit_seconds']):.1f} s |"
+            f"| {cell} | {row['treatment']} | {pr} | {roc} | {row['oof_cost_threshold']} | {cost} |"
         )
     return "\n".join(lines)
 

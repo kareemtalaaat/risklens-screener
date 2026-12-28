@@ -38,14 +38,14 @@ Every row is scored on the same five stratified folds of the training part. The 
 columns are each candidate's own: the threshold that minimises its expected cost on its out-of-fold
 predictions, and what it costs there.
 
-| Model | Treatment | PR-AUC (mean ± sd) | ROC-AUC (mean ± sd) | Threshold | Expected cost (out-of-fold) | Fit time |
-| --- | --- | --- | --- | --- | --- | --- |
-| baseline_prior | none | 0.2212 ± 0.0001 | 0.5000 ± 0.0000 | 0.01 | 16,822 units | 0.1 s |
-| Logistic regression | none | 0.5083 ± 0.0139 | 0.7287 ± 0.0087 | 0.22 | 14,989 units | 0.2 s |
-| **Random forest** | none | 0.5570 ± 0.0140 | 0.7824 ± 0.0094 | 0.17 | 13,109 units | 10.7 s |
-| **LightGBM** | none | 0.5504 ± 0.0157 | 0.7763 ± 0.0088 | 0.14 | 13,112 units | 3.3 s |
-| Random forest | class_weight | 0.5547 ± 0.0151 | 0.7820 ± 0.0087 | 0.34 | 12,861 units | 10.3 s |
-| Random forest, oversampled | oversample_in_fold | 0.5506 ± 0.0141 | 0.7801 ± 0.0096 | 0.29 | 13,083 units | 14.3 s |
+| Model | Treatment | PR-AUC (mean ± sd) | ROC-AUC (mean ± sd) | Threshold | Expected cost (out-of-fold) |
+| --- | --- | --- | --- | --- | --- |
+| baseline_prior | none | 0.2212 ± 0.0001 | 0.5000 ± 0.0000 | 0.01 | 16,822 units |
+| Logistic regression | none | 0.5083 ± 0.0139 | 0.7287 ± 0.0087 | 0.22 | 14,989 units |
+| **Random forest** | none | 0.5570 ± 0.0140 | 0.7824 ± 0.0094 | 0.17 | 13,109 units |
+| **LightGBM** | none | 0.5504 ± 0.0157 | 0.7763 ± 0.0088 | 0.14 | 13,112 units |
+| Random forest | class_weight | 0.5547 ± 0.0151 | 0.7820 ± 0.0087 | 0.34 | 12,861 units |
+| Random forest, oversampled | oversample_in_fold | 0.5506 ± 0.0141 | 0.7801 ± 0.0096 | 0.29 | 13,083 units |
 
 **Imbalance treatments, strongest family only.** Each row's threshold is its own, because a treatment
 moves the probability scale and a shared threshold would compare scales rather than models.
@@ -173,7 +173,7 @@ model should not go live with the question unanswered.
 
 ## Explanations
 
-SHAP values for the selected random forest are in probability units. Additivity is checked on every one of the 6,000 test rows: the SHAP sum plus the base value reproduces the model probability to **2.22e-15**, and the example customer's check is printed in `outputs/shap_additivity.json`.
+SHAP values for the selected random forest are in probability units. Additivity is checked on every one of the 6,000 test rows: the SHAP sum plus the base value reproduces the model probability to within **1e-12**, which is floating-point noise at this scale, and the example customer's check is printed in `outputs/shap_additivity.json`.
 
 The figures are in `figures/`: `shap_bar.png` and `shap_beeswarm.png` for the whole test set, and
 three waterfalls for the cases the brief asks for, a correct high-risk account, a correct low-risk

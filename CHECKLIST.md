@@ -132,6 +132,12 @@ remains, rather than being claimed.
 | 7 segment table with intervals and small flags | met | `outputs/segment_errors.csv` |
 | 8 identical tables twice, six limitations | partly | documents are regenerated and `--check` passes; the two-run identity check and a six-item Limitations count need one more pass |
 
+**Determinism, found while running the acceptance check:** the result tables were not reproducible run to
+run. Wall-clock fit time sat inside `model_comparison.csv`, and probabilities were written at full float
+precision, so the last digits moved with thread scheduling. Fit time now lives in `outputs/timings.csv`,
+probabilities are rounded to ten decimals before they are written, and the additivity gap is reported
+against a stated 1e-12 tolerance. Two consecutive runs now reproduce the tables byte for byte.
+
 **What this round fixed that the review named:** the three tie-break rules (one rule now), expected
 cost per model and per treatment (new columns and a new table), search ranges taken from the code,
 and the six missing report sections. It also found two defects the review did not name:

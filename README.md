@@ -40,12 +40,14 @@ with Python 3.11 on CPU. The brief's own copy of the data is `c3-t10-course-data
 
 | Model | Fitted in |
 | --- | --- |
-| Prior baseline | `src/models.py`, the `DummyClassifier` arm of the comparison |
-| Logistic regression | `src/models.py`, `build_pipeline`, scaler inside the fold |
-| Random forest | `src/models.py::candidates` builds the pipeline and `src/models.py::tune_random_forest` searches it |
-| LightGBM | `src/models.py`, `fit_with_early_stopping`, early stopping on validation |
-| Isotonic calibration | `src/evaluate.py`, `calibration_decision`, fitted on validation only |
-| Threshold | `src/evaluate.py`, scanned on out-of-fold training probabilities |
+| Prior baseline | `src/models.py::candidates` (the `DummyClassifier` arm) |
+| Imputer, scaler, one-hot encoder | `src/models.py::preprocessor`, a pipeline step, so it is fitted on the training rows of each fold and only transformed elsewhere |
+| Logistic regression | `src/models.py::candidates`, the scaler is a step inside the same pipeline |
+| Random forest | `src/models.py::candidates` builds it, `src/models.py::tune_random_forest` searches it |
+| LightGBM | `src/models.py::fit_with_early_stopping`, early stopping on the validation rows, which are transformed by the training fit and never refitted |
+| In-fold oversampling | `src/models.py::oversampled_candidates`, `RandomOverSampler` inside the imblearn pipeline, so each training fold is sampled after the split |
+| Isotonic calibration | `src/evaluate.py::calibration_decision`, fitted on the first half of validation and scored on the second |
+| Threshold | `src/evaluate.py::best_threshold`, scanned on out-of-fold training probabilities |
 
 The one command in section 3 runs all of it in order.
 

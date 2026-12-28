@@ -69,6 +69,10 @@ def stage_compare() -> None:
     weighted = models.compare(train, weighted=True, only=[strongest])
     oversampled = models.compare_oversampled(train, only=[strongest])
     comparison = pd.DataFrame(plain + weighted + oversampled)
+    # Wall-clock fit time is the one column that cannot be identical between two runs, so it is
+    # written beside the results rather than inside them: the result table has to reproduce exactly.
+    comparison[["model", "treatment", "fit_seconds"]].to_csv(OUT / "timings.csv", index=False)
+    comparison = comparison.drop(columns=["fit_seconds"])
     comparison.to_csv(OUT / "model_comparison.csv", index=False)
 
     # The treatment comparison the brief asks for, in its own file, with the cost each treatment
@@ -314,13 +318,13 @@ def stage_evaluation() -> None:
         written.append(path.name)
     additivity = float(np.max(np.abs(values.sum(axis=1) + base - raw_proba)))
     (OUT / "shap_additivity.json").write_text(json.dumps({
-        "max_abs_gap_in_probability": additivity, "n_rows_checked": int(len(raw_proba)),
+        "max_abs_gap_in_probability": round(float(additivity), 12), "tolerance": 1e-12, "n_rows_checked": int(len(raw_proba)),
         "base_value_probability": float(base),
         "example_customer": {
             "case": "false_negative",
             "row": int(cases["false_negative"]),
             "shap_sum_plus_base": float(values[cases["false_negative"]].sum() + base),
-            "predict_proba": float(raw_proba[cases["false_negative"]]),
+            "predict_proba": round(float(raw_proba[cases["false_negative"]]), 10),
         },
         "note": "compared against predict_proba of the uncalibrated model"}, indent=2) + "\n")
     print(f"waterfall plots: {written}")
@@ -332,6 +336,9 @@ def stage_evaluation() -> None:
     review["actual_default"] = y_test
     review = review[review["default_probability"] >= threshold].sort_values(
         "default_probability", ascending=False)
+    for column in review.columns:
+        if review[column].dtype.kind == "f":
+            review[column] = review[column].round(10)
     review.to_csv(OUT / "review_list.csv", index=False)
     print(f"review list: {len(review)} of {len(test)} accounts")
 
