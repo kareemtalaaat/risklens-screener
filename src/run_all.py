@@ -141,8 +141,16 @@ def stage_tune() -> None:
         {"model": "logistic", "cv_pr_auc": plain_rows[1]["pr_auc_mean"], "fold_pr_auc": "",
          "params": "{}", "note": "untuned reference for the linear family"},
     ]).sort_values("cv_pr_auc", ascending=False)
-    tuned.to_csv(OUT / "tuned_candidates.csv", index=False)
-    tuned.to_csv(OUT / "tuned_candidates.csv", index=False)
+    # Fit time is wall clock and cannot repeat, so it is written beside the table, not inside it.
+    tuned.drop(columns=["fit_seconds"], errors="ignore").to_csv(
+        OUT / "tuned_candidates.csv", index=False)
+    pd.DataFrame([{"model": r["model"], "fit_seconds": r.get("fit_seconds")}
+                  for r in tuned_rows]).to_csv(OUT / "timings_tuned.csv", index=False)
+    # Fit time is wall clock and cannot repeat, so it is written beside the table, not inside it.
+    tuned.drop(columns=["fit_seconds"], errors="ignore").to_csv(
+        OUT / "tuned_candidates.csv", index=False)
+    pd.DataFrame([{"model": r["model"], "fit_seconds": r.get("fit_seconds")}
+                  for r in tuned_rows]).to_csv(OUT / "timings_tuned.csv", index=False)
     print(tuned.to_string(index=False))
 
     from src.config import RULE_CHANGE_NOTE, TIE_BREAK_RULE
