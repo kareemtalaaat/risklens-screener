@@ -99,6 +99,15 @@ def _cv_scores(pipe, X: pd.DataFrame, y: pd.Series, cv) -> tuple[np.ndarray, np.
     return np.array(pr), np.array(roc), oof, time.perf_counter() - start
 
 
+def evaluate_pipe(pipe, train: pd.DataFrame) -> dict:
+    """One pass over the folds for a configured pipeline: per-fold PR-AUC, out-of-fold cost at its
+    own best threshold, and the fit time. Everything the decision rule needs about a candidate."""
+    X, y = train[feature_columns(train)], train[TARGET]
+    pr, _, oof, elapsed = _cv_scores(pipe, X, y, make_cv())
+    return {"fold_pr_auc": list(np.round(pr, 4)), "cv_pr_auc": float(pr.mean()),
+            "fit_seconds": float(elapsed), **_cost_columns(y, oof)}
+
+
 def fold_pr_auc(pipe, train: pd.DataFrame) -> np.ndarray:
     """Per-fold PR-AUC for one configured pipeline, on the same folds as everything else."""
     X, y = train[feature_columns(train)], train[TARGET]
@@ -141,20 +150,45 @@ def select_by_rule(rows: list[dict], paired: pd.DataFrame) -> tuple[str, str]:
         )
     spread = float(pair["std_fold_difference"].iloc[0])
     gap = float(top["cv_pr_auc"]) - float(second["cv_pr_auc"])
-    if np.isfinite(spread) and gap <= spread:
-        tree = next((r for r in ranked if r["model"] == TREE_MODEL), None)
-        if tree is not None and tree["model"] in (top["model"], second["model"]):
-            return TREE_MODEL, (
-                f"{top['model']} leads {second['model']} by {gap:.4f}, inside the paired fold "
-                f"spread of {spread:.4f}, so the rule calls it a tie and sends it to the tree model"
-            )
+    if not (np.isfinite(spread) and gap <= spread):
         return top["model"], (
-            f"{top['model']} and {second['model']} are tied within {spread:.4f}, but neither is "
-            f"the tree candidate, so the higher score stands"
+            f"{top['model']} leads {second['model']} by {gap:.4f}, wider than the paired fold spread "
+            f"of {spread:.4f}, so the ranking decides and no tie-break is needed"
+        )
+
+    # Tied on ranking: expected cost decides, then fit time, then the tree model as a last resort.
+    tied = [top, second]
+    cost = {r["model"]: float(r.get("oof_expected_cost_units", float("nan"))) for r in tied}
+    if all(np.isfinite(v) for v in cost.values()):
+        cheaper = min(tied, key=lambda r: cost[r["model"]])
+        dearer = [r for r in tied if r["model"] != cheaper["model"]][0]
+        if abs(cost[cheaper["model"]] - cost[dearer["model"]]) > 1.0:
+            return cheaper["model"], (
+                f"{top['model']} and {second['model']} are tied on ranking ({gap:.4f} inside the "
+                f"paired spread of {spread:.4f}); expected cost separates them: "
+                f"{cost[cheaper['model']]:,.0f} against {cost[dearer['model']]:,.0f} units, so "
+                f"{cheaper['model']} wins on the second criterion"
+            )
+    fit = {r["model"]: float(r.get("fit_seconds", float("nan"))) for r in tied}
+    if all(np.isfinite(v) for v in fit.values()):
+        faster = min(tied, key=lambda r: fit[r["model"]])
+        slower = [r for r in tied if r["model"] != faster["model"]][0]
+        if fit[slower["model"]] - fit[faster["model"]] > 0.5:
+            return faster["model"], (
+                f"{top['model']} and {second['model']} are tied on ranking and within 1 unit of "
+                f"expected cost; fit time separates them: {fit[faster['model']]:.1f}s against "
+                f"{fit[slower['model']]:.1f}s, so {faster['model']} wins on the third criterion"
+            )
+    tree = next((r for r in ranked if r["model"] == TREE_MODEL), None)
+    if tree is not None and tree["model"] in (top["model"], second["model"]):
+        return TREE_MODEL, (
+            f"{top['model']} and {second['model']} are tied on ranking, within 1 unit of expected "
+            f"cost and within half a second of fit time; the rule's last criterion sends it to the "
+            f"tree model, {TREE_MODEL}"
         )
     return top["model"], (
-        f"{top['model']} leads {second['model']} by {gap:.4f}, wider than the paired fold spread "
-        f"of {spread:.4f}"
+        f"{top['model']} and {second['model']} are tied on ranking, cost and fit time, and neither is "
+        f"the tree candidate, so the higher score stands"
     )
 
 

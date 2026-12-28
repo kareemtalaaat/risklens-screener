@@ -127,15 +127,13 @@ def stage_tune() -> None:
         **{f"model__{k}": v for k, v in lgb_params.items()})
     rf_tuned_pipe = models.candidates(train)["random_forest"].set_params(
         **{f"model__{k}": v for k, v in rf_params.items()})
-    lgb_folds = models.fold_pr_auc(lgb_tuned_pipe, train)
-    rf_folds = models.fold_pr_auc(rf_tuned_pipe, train)
+    lgb_eval = models.evaluate_pipe(lgb_tuned_pipe, train)
+    rf_eval = models.evaluate_pipe(rf_tuned_pipe, train)
     tuned_rows = [
-        {"model": "lightgbm_tuned", "cv_pr_auc": float(lgb_folds.mean()),
-         "fold_pr_auc": list(np.round(lgb_folds, 4)), "params": json.dumps(lgb_params),
-         "note": f"early stopping picked {best_iter} trees on the validation set"},
-        {"model": "random_forest_tuned", "cv_pr_auc": float(rf_folds.mean()),
-         "fold_pr_auc": list(np.round(rf_folds, 4)), "params": json.dumps(rf_params),
-         "note": "randomized search, 6 candidates, 5 stratified folds"},
+        {"model": "lightgbm_tuned", "params": json.dumps(lgb_params),
+         "note": f"early stopping picked {best_iter} trees on the validation set", **lgb_eval},
+        {"model": "random_forest_tuned", "params": json.dumps(rf_params),
+         "note": "randomized search, 3 candidates, 5 stratified folds", **rf_eval},
     ]
     paired_tuned = models.paired_comparison(tuned_rows, ["lightgbm_tuned", "random_forest_tuned"])
     paired_tuned.to_csv(OUT / "model_paired_comparison_tuned.csv", index=False)
@@ -144,12 +142,13 @@ def stage_tune() -> None:
          "params": "{}", "note": "untuned reference for the linear family"},
     ]).sort_values("cv_pr_auc", ascending=False)
     tuned.to_csv(OUT / "tuned_candidates.csv", index=False)
+    tuned.to_csv(OUT / "tuned_candidates.csv", index=False)
     print(tuned.to_string(index=False))
 
-    from src.config import TIE_BREAK_RULE
+    from src.config import RULE_CHANGE_NOTE, TIE_BREAK_RULE
 
     selected, reason = models.select_by_rule(tuned_rows, paired_tuned)
-    print(f"\n=== model decision rule ===\n{TIE_BREAK_RULE}")
+    print(f"\n=== model decision rule ===\n{TIE_BREAK_RULE}\n{RULE_CHANGE_NOTE}")
     print(f"applied: {reason}")
     print(f"selected model: {selected}")
     pipe = rf_pipe if selected == "random_forest_tuned" else lgb_pipe

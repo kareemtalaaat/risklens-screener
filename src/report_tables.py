@@ -247,12 +247,12 @@ def calibration():
 
 def rule_short():
     """The decision rule in one line, built from the same constants the code applies."""
-    from src.config import TIE_BREAK_RULE, TREE_MODEL
+    from src.config import RULE_CHANGE_NOTE, TIE_BREAK_RULE, TREE_MODEL
 
     return (f"{TIE_BREAK_RULE} The tree candidate here is `{TREE_MODEL}`. The rule lives in "
             f"`src/config.py::TIE_BREAK_RULE` and is applied by `src/models.py::select_by_rule`; this "
             f"row is generated from that constant, so the report cannot state a different rule from "
-            f"the one the run used.")
+            f"the one the run used. {RULE_CHANGE_NOTE}")
 
 
 def data_summary():
