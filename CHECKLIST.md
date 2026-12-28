@@ -105,7 +105,7 @@ remains, rather than being claimed.
 
 | Non-functional | Status | Checked in |
 | --- | --- | --- |
-| Reproducibility | met | `SEED` in `src/config.py`, versions in `requirements.txt`, one command in README |
+| Reproducibility | met, verified on a fresh clone | cloned to a new folder, new virtual environment, `pip install -r requirements.txt`, the documented command run stage by stage: every result table and both documents came out byte-identical to the repository's. The install itself failed on the first try because `reportlab==5.2.0` requires `pillow>=13` and `matplotlib==3.10.9` will not accept it; pinned to `reportlab==4.4.1` with `pillow==11.3.0`, which installs clean |
 | No data leakage | met, one item open | pipelines fit inside each fold; the early-stopping eval set is transformed only. Open: the README should name each fit site line by line for acceptance 4 |
 | Performance | met | comparison 41 s, tuning about 95 s, evaluation about 30 s, documents 2 s |
 | Maintainability | met | one pass over the folds per candidate (`src/models.py::_cv_scores`) replaced three separate CV runs |
