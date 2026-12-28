@@ -1,8 +1,9 @@
 # Model selection report: RiskLens Credit Default Screener
 
-**Question.** Which model, and which probability threshold, should a card lender
-use to decide which accounts to review, when a missed default costs six times a
-wasted review?
+## Question
+
+Which model, and which probability threshold, should a card lender use to decide
+which accounts to review, when a missed default costs six times a wasted review?
 
 ${headline}
 
@@ -33,44 +34,29 @@ reporting. `PLAN.md` records those decisions, written before the first fit.
 
 ## Results
 
-| Model | Treatment | PR-AUC (mean ± sd) | ROC-AUC (mean ± sd) | Fit time |
-| --- | --- | --- | --- | --- |
-| Prior baseline | none | 0.2212 ± 0.0001 | 0.5000 ± 0.0000 | 0.3 s |
-| Logistic regression | none | 0.5083 ± 0.0139 | 0.7287 ± 0.0087 | 0.5 s |
-| **Random forest** | none | **0.5570 ± 0.0140** | **0.7824 ± 0.0094** | 22.3 s |
-| LightGBM | none | 0.5466 ± 0.0186 | 0.7745 ± 0.0098 | 6.7 s |
-| Random forest | class weights | 0.5547 ± 0.0151 | 0.7820 ± 0.0087 | 22.1 s |
-| Random forest | in-fold oversampling | 0.5506 ± 0.0141 | 0.7801 ± 0.0096 | 29.6 s |
+Every row is scored on the same five stratified folds of the training part. The threshold and cost
+columns are each candidate's own: the threshold that minimises its expected cost on its out-of-fold
+predictions, and what it costs there.
 
-**Imbalance.** Neither treatment helps. Class weights cost 0.0023 PR-AUC and
-oversampling costs 0.0064. Both treatments move the scores, and the movement is small
-enough to sit inside the fold-to-fold spread (+- 0.014 to 0.015), so neither the drop
-nor any change in ordering is evidence of a real effect in either direction. The rule
-from `PLAN.md` is to keep a treatment only if it clears the spread, and neither does,
-so no treatment is used. Expected cost is not reported per treatment because it only
-becomes defined once a threshold is chosen, and the threshold belongs to the selected
-model; the selected model's expected cost at each threshold is in the threshold
-section.
+${results_table}
 
-**Is the gap real?** Fold by fold:
+**Imbalance treatments, strongest family only.** Each row's threshold is its own, because a treatment
+moves the probability scale and a shared threshold would compare scales rather than models.
 
-| Pair | Mean difference | Fold spread | All folds? |
-| --- | --- | --- | --- |
-| Random forest − logistic | +0.0487 | ± 0.0138 | yes |
-| Random forest − LightGBM | +0.0104 | ± 0.0088 | no (LightGBM wins one fold by 0.0013) |
-| Logistic − LightGBM | −0.0383 | ± 0.0154 | yes, LightGBM ahead |
+${treatment_table}
 
-The forest is clearly ahead of the linear model and narrowly ahead of the boosted
-one.
+**Fold by fold, the plain candidates:**
 
-**Tuning.** LightGBM: `n_estimators=300, learning_rate=0.05, num_leaves=15,
-min_child_samples=10, subsample=1.0, subsample_freq=1, colsample_bytree=1.0`,
-CV PR-AUC 0.5573, with 145 trees chosen by early stopping on the validation set.
-Random forest: `n_estimators=80, max_depth=8, min_samples_leaf=20, max_features=sqrt`,
-CV PR-AUC 0.5562. Logistic, untuned, 0.5083.
+${paired_table}
 
-**The validation rows are transformed, never fitted.** The early-stopping eval set is built from
-the preprocessor that was fitted on the training rows only:
+**Tuning.** ${tuning_paragraph}
+
+**Search ranges.** ${search_ranges}
+
+**The rule, applied.** ${selection_paragraph}
+
+**The validation rows are transformed, never fitted.** The early-stopping eval set is built from the
+preprocessor that was fitted on the training rows only:
 
 ```python
 prep = preprocessor(train)           # fitted on training rows
@@ -80,31 +66,13 @@ model.fit(X_tr_t, y_tr, eval_set=[(X_val_t, y_val)],
           eval_metric="average_precision", callbacks=[lgb.early_stopping(50)])
 ```
 
-The earlier version built the eval set with `prep.fit_transform(X_val)`, which refitted the
-imputer, the scaler and the one-hot encoder on the validation rows before the tree count was
-chosen, so the count was picked on a representation that had already seen the validation data.
-With the validation rows only transformed, early stopping picks **145 trees** instead of the
-**157** it produced before the change, and the LightGBM CV PR-AUC is 0.5573. Every table in this
-report, and the frozen model's test numbers, come from the run after the change.
+The earlier version built the eval set with `prep.fit_transform(X_val)`, which refitted the imputer,
+the scaler and the one-hot encoder on the validation rows before the tree count was chosen, so the
+count was picked on a representation that had already seen the validation data. With the validation
+rows only transformed, the tree count is the one recorded in `outputs/tuned_candidates.csv`, and the
+frozen model uses that count.
 
-Search ranges, both models, `RandomizedSearchCV`, 5 folds: `n_estimators` 100-400,
-`learning_rate` 0.02-0.2 (log), `num_leaves` 7-31, `min_child_samples` 5-40,
-`subsample` 0.7-1.0, `colsample_bytree` 0.6-1.0 for LightGBM; `n_estimators` 100-400,
-`max_depth` 4-16, `min_samples_leaf` 5-50, `max_features` sqrt/0.5/1.0 for the forest.
-The forest search was cut to 3 candidate settings to keep the run inside the time
-budget on a CPU box, which is why the tuned forest (0.5562) lands below the untuned
-default (0.5570); the gap is 0.0008, inside the spread, and the untuned setting is the
-one carried forward.
-
-**Decision.** LightGBM leads the forest by 0.0011. The standard error of that
-difference is the pooled fold spread of the pair, 0.0088 from the fold-by-fold table
-above, so 0.0011 is far inside it and the rule calls it a tie. The tie goes to the
-simpler model, the random forest: fewer moving parts, no boosting schedule, and the
-model the brief's tree-explainer requirement is written for. The cost of the choice
-is 0.0011 PR-AUC. The rule is applied with the pair's own spread, not the
-logistic-LightGBM spread.
-
-## The threshold
+## Threshold and cost
 
 | Cost per missed default | Threshold | Share of accounts reviewed | Recall | Expected cost (training) |
 | --- | --- | --- | --- | --- |
@@ -168,8 +136,55 @@ the age band table, decide whether reviewing 50+ accounts at 45.0% against 36.9%
 30-39 is acceptable for the review capacity available, and record that decision. The
 model should not go live with the question unanswered.
 
-## What is not claimed
+## Explanations
+
+${shap}
+
+The figures are in `figures/`: `shap_bar.png` and `shap_beeswarm.png` for the whole test set, and
+three waterfalls for the cases the brief asks for, a correct high-risk account, a correct low-risk
+account and a false negative, in `shap_waterfall_*.png`. The permutation table, with the random-noise
+column included as a sanity check, is `outputs/permutation_importance.csv` and
+`outputs/permutation_with_noise.csv`; the noise column is there to show what an unimportant feature
+looks like beside the real ones, and the monthly bill columns are correlated with each other, so their
+individual importances are read together rather than ranked against each other.
+
+## Segment error analysis
+
+${segment_table}
+
+These are out-of-fold predictions on the training part, not the test set, so every line is
+exploratory: a hypothesis to check on the next cohort rather than a result. Segments under 100 rows
+are flagged, and their confidence intervals are wide by construction. The PAY_0 bands are the
+repayment-status codes grouped in code, with the code-0 segment (no months of delay) shown on its own
+so the largest and most stable group is visible rather than folded into a band.
+
+## Decision
+
+${policy}
+
+The rule that chose the model is quoted in full in the Results section and lives in
+`src/config.py::TIE_BREAK_RULE`; the threshold rule is 6 x FN + 1 x FP, chosen on out-of-fold training
+probabilities and then applied unchanged to the test set. What this supports is a review list at a
+stated cost per account, not a credit decision: the model ranks accounts by risk, and the lender's
+policy decides what to do with the ranking.
+
+## AI audit log
+
+The full log is `ai_audit_log.md`: each suggestion, what was proposed, the verdict (accepted,
+corrected or rejected) and the check that decided. Two entries matter to the numbers in this report.
+The leakage in the early-stopping eval set was caught in review and fixed before the reported run, and
+the results tables are now generated from the saved outputs rather than retyped, so a stale number
+fails a check instead of surviving into a hand-in.
+
+## Limitations
 
 - The dataset is public and old (Taiwan, 2005); nothing here says a 2026 lender's population looks the same.
 - No causal claim is made about why any segment defaults more.
 - The cost ratio is an assumption from the business, and the sensitivity table shows what changes if it is wrong.
+- The threshold is chosen on one split's out-of-fold predictions; a different split moves it, and the
+  sensitivity table shows the cost of being wrong about the ratio rather than the cost of a bad
+  threshold.
+- The fairness gaps are measured at the deployed threshold on this sample; they are not a legal
+  finding and no protected-class adjustment was attempted.
+- Segment findings are exploratory by construction: out-of-fold, one cohort, bootstrap intervals that
+  assume the segment is exchangeable with itself.

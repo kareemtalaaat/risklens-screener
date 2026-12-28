@@ -62,6 +62,11 @@ def values():
         "pr_auc": f"{m['pr_auc']:.4f}",
         "sensitivity": tables.sensitivity(), "fairness": tables.fairness(),
         "fairness_groups": tables.fairness_groups(),
+        "results_table": tables.results(), "treatment_table": tables.treatment(),
+        "selection_paragraph": tables.selection(), "shap": tables.shap(),
+        "segment_table": tables.segment(),
+        "paired_table": tables.paired(), "tuning_paragraph": tables.tuning(),
+        "search_ranges": tables.search_ranges(),
     }
 
 
@@ -177,3 +182,7 @@ def main(args=None):
         print("Stale documents:", ", ".join(stale))
         raise SystemExit(1)
     print("Documents match outputs." if options.check else "Documents generated from outputs.")
+
+
+if __name__ == "__main__":
+    main()

@@ -245,19 +245,30 @@ def paired_comparison(rows: list[dict], names: list[str]) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+LGB_SPACE = {
+    "model__n_estimators": [200, 300, 400, 600],
+    "model__num_leaves": [15, 31, 63],
+    "model__learning_rate": [0.02, 0.05, 0.1],
+    "model__min_child_samples": [10, 20, 40],
+    "model__subsample": [0.7, 0.9, 1.0],
+    "model__colsample_bytree": [0.7, 0.9, 1.0],
+}
+RF_SPACE = {
+    "model__n_estimators": [80],
+    "model__max_depth": [None, 8, 14],
+    "model__min_samples_leaf": [1, 5, 20],
+    "model__max_features": ["sqrt", 0.5],
+}
+LGB_N_ITER = 12
+RF_N_ITER = 3
+
+
 def tune_lightgbm(train: pd.DataFrame) -> tuple[dict, float]:
     X, y = train[feature_columns(train)], train[TARGET]
     pipe = candidates(train)["lightgbm"]
-    space = {
-        "model__n_estimators": [200, 300, 400, 600],
-        "model__num_leaves": [15, 31, 63],
-        "model__learning_rate": [0.02, 0.05, 0.1],
-        "model__min_child_samples": [10, 20, 40],
-        "model__subsample": [0.7, 0.9, 1.0],
-        "model__colsample_bytree": [0.7, 0.9, 1.0],
-    }
+    space = LGB_SPACE
     search = RandomizedSearchCV(
-        pipe, space, n_iter=12, scoring="average_precision", cv=make_cv(),
+        pipe, space, n_iter=LGB_N_ITER, scoring="average_precision", cv=make_cv(),
         random_state=SEED, n_jobs=1, refit=False,
     )
     search.fit(X, y)
@@ -266,15 +277,10 @@ def tune_lightgbm(train: pd.DataFrame) -> tuple[dict, float]:
     return best, float(search.best_score_)
 
 
-def tune_random_forest(train: pd.DataFrame, n_iter: int = 3):
+def tune_random_forest(train: pd.DataFrame, n_iter: int = RF_N_ITER):
     X, y = train[feature_columns(train)], train[TARGET]
     pipe = candidates(train)["random_forest"]
-    space = {
-        "model__n_estimators": [80],
-        "model__max_depth": [None, 8, 14],
-        "model__min_samples_leaf": [1, 5, 20],
-        "model__max_features": ["sqrt", 0.5],
-    }
+    space = RF_SPACE
     search = RandomizedSearchCV(
         pipe, space, n_iter=n_iter, scoring="average_precision", cv=make_cv(),
         random_state=SEED, n_jobs=-1, refit=True,
