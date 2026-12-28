@@ -71,6 +71,14 @@ def stage_compare() -> None:
     comparison = pd.DataFrame(plain + weighted + oversampled)
     comparison.to_csv(OUT / "model_comparison.csv", index=False)
 
+    # The treatment comparison the brief asks for, in its own file, with the cost each treatment
+    # would run at on out-of-fold predictions.
+    treatment = comparison[comparison["model"].str.startswith(strongest)]
+    treatment.to_csv(OUT / "treatment_comparison.csv", index=False)
+    print("\ntreatment comparison for the strongest family:")
+    print(treatment[["model", "treatment", "pr_auc_mean", "pr_auc_std",
+                     "oof_cost_threshold", "oof_expected_cost_units"]].round(4).to_string(index=False))
+
     paired = models.paired_comparison(
         plain, ["logistic", "random_forest", "lightgbm"]
     )
@@ -95,29 +103,37 @@ def stage_tune() -> None:
     print("\n=== tuning the random forest ===")
     rf_params, rf_cv, rf_pipe = models.tune_random_forest(train)
 
-    tuned = pd.DataFrame([
-        {"model": "lightgbm_tuned", "cv_pr_auc": lgb_cv, "params": json.dumps(lgb_params),
+    # Per-fold scores for the two tuned candidates, on the same folds as the comparison, so the
+    # decision rule can use the paired spread of their difference rather than a mean alone.
+    lgb_tuned_pipe = models.candidates(train)["lightgbm"].set_params(
+        **{f"model__{k}": v for k, v in lgb_params.items()})
+    rf_tuned_pipe = models.candidates(train)["random_forest"].set_params(
+        **{f"model__{k}": v for k, v in rf_params.items()})
+    lgb_folds = models.fold_pr_auc(lgb_tuned_pipe, train)
+    rf_folds = models.fold_pr_auc(rf_tuned_pipe, train)
+    tuned_rows = [
+        {"model": "lightgbm_tuned", "cv_pr_auc": float(lgb_folds.mean()),
+         "fold_pr_auc": list(np.round(lgb_folds, 4)), "params": json.dumps(lgb_params),
          "note": f"early stopping picked {best_iter} trees on the validation set"},
-        {"model": "random_forest_tuned", "cv_pr_auc": rf_cv, "params": json.dumps(rf_params),
+        {"model": "random_forest_tuned", "cv_pr_auc": float(rf_folds.mean()),
+         "fold_pr_auc": list(np.round(rf_folds, 4)), "params": json.dumps(rf_params),
          "note": "randomized search, 6 candidates, 5 stratified folds"},
-        {"model": "logistic", "cv_pr_auc": plain_rows[1]["pr_auc_mean"], "params": "{}",
-         "note": "untuned reference for the linear family"},
+    ]
+    paired_tuned = models.paired_comparison(tuned_rows, ["lightgbm_tuned", "random_forest_tuned"])
+    paired_tuned.to_csv(OUT / "model_paired_comparison_tuned.csv", index=False)
+    tuned = pd.DataFrame(tuned_rows + [
+        {"model": "logistic", "cv_pr_auc": plain_rows[1]["pr_auc_mean"], "fold_pr_auc": "",
+         "params": "{}", "note": "untuned reference for the linear family"},
     ]).sort_values("cv_pr_auc", ascending=False)
     tuned.to_csv(OUT / "tuned_candidates.csv", index=False)
     print(tuned.to_string(index=False))
 
-    ranked = tuned.reset_index(drop=True)
-    top_name, top_score = ranked.iloc[0]["model"], float(ranked.iloc[0]["cv_pr_auc"])
-    rf_score = float(tuned.loc[tuned["model"] == "random_forest_tuned", "cv_pr_auc"].iloc[0])
-    noise_band = float(paired["std_fold_difference"].max())
-    if top_name != "random_forest_tuned" and abs(top_score - rf_score) <= noise_band:
-        selected = "random_forest_tuned"
-        print(f"\nselection: {top_name} leads by {top_score - rf_score:.4f}, inside the "
-              f"fold spread of {noise_band:.4f}, so it is a tie and the tie goes to the "
-              f"tree model: {selected}")
-    else:
-        selected = top_name
-        print(f"\nselected model: {selected}")
+    from src.config import TIE_BREAK_RULE
+
+    selected, reason = models.select_by_rule(tuned_rows, paired_tuned)
+    print(f"\n=== model decision rule ===\n{TIE_BREAK_RULE}")
+    print(f"applied: {reason}")
+    print(f"selected model: {selected}")
     pipe = rf_pipe if selected == "random_forest_tuned" else lgb_pipe
 
     joblib.dump({"pipe": pipe, "selected": selected, "best_iter": best_iter,

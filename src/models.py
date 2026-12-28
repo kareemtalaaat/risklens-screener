@@ -79,6 +79,85 @@ def candidates(df: pd.DataFrame, weighted: bool = False) -> dict:
     }
 
 
+def _cv_scores(pipe, X: pd.DataFrame, y: pd.Series, cv) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    """One pass over the folds: per-fold PR-AUC and ROC-AUC, the out-of-fold probabilities and the
+    fit time. One fit per fold instead of three, so the comparison and the cost columns come from
+    the same predictions and the run stays inside the brief's time budget."""
+    from sklearn.base import clone
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    pr, roc = [], []
+    oof = np.zeros(len(y))
+    start = time.perf_counter()
+    for train_idx, test_idx in cv.split(X, y):
+        fold = clone(pipe)
+        fold.fit(X.iloc[train_idx], y.iloc[train_idx])
+        proba = fold.predict_proba(X.iloc[test_idx])[:, 1]
+        oof[test_idx] = proba
+        pr.append(average_precision_score(y.iloc[test_idx], proba))
+        roc.append(roc_auc_score(y.iloc[test_idx], proba))
+    return np.array(pr), np.array(roc), oof, time.perf_counter() - start
+
+
+def fold_pr_auc(pipe, train: pd.DataFrame) -> np.ndarray:
+    """Per-fold PR-AUC for one configured pipeline, on the same folds as everything else."""
+    X, y = train[feature_columns(train)], train[TARGET]
+    pr, _, _, _ = _cv_scores(pipe, X, y, make_cv())
+    return pr
+
+
+def _cost_columns(y: pd.Series, oof: np.ndarray) -> dict:
+    """The candidate's own cost-minimising threshold and what it costs there, on out-of-fold
+    training predictions only."""
+    from src import evaluate
+
+    threshold, _ = evaluate.best_threshold(y.to_numpy(), oof)
+    cost = evaluate.expected_cost(y.to_numpy(), oof, threshold)
+    return {"oof_cost_threshold": float(threshold),
+            "oof_expected_cost_units": cost["cost_units"],
+            "oof_cost_per_account": cost["cost_per_account"],
+            "oof_share_reviewed": cost["share_reviewed"]}
+
+
+def select_by_rule(rows: list[dict], paired: pd.DataFrame) -> tuple[str, str]:
+    """Apply TIE_BREAK_RULE exactly as written, using the paired spread for the two candidates
+    actually being compared rather than the widest spread anywhere in the table."""
+    from src.config import TIE_BREAK_RULE, TREE_MODEL
+
+    ranked = sorted(rows, key=lambda r: -float(r["cv_pr_auc"]))
+    top = ranked[0]
+    rest = [r for r in ranked if r["model"] != top["model"]]
+    if not rest:
+        return top["model"], "only one candidate was scored"
+    second = rest[0]
+    pair = paired[
+        ((paired["model_a"] == top["model"]) & (paired["model_b"] == second["model"]))
+        | ((paired["model_a"] == second["model"]) & (paired["model_b"] == top["model"]))
+    ]
+    if not len(pair):
+        raise ValueError(
+            f"no paired fold comparison for {top['model']} and {second['model']}: the rule cannot "
+            "be applied without the fold-by-fold spread of their difference"
+        )
+    spread = float(pair["std_fold_difference"].iloc[0])
+    gap = float(top["cv_pr_auc"]) - float(second["cv_pr_auc"])
+    if np.isfinite(spread) and gap <= spread:
+        tree = next((r for r in ranked if r["model"] == TREE_MODEL), None)
+        if tree is not None and tree["model"] in (top["model"], second["model"]):
+            return TREE_MODEL, (
+                f"{top['model']} leads {second['model']} by {gap:.4f}, inside the paired fold "
+                f"spread of {spread:.4f}, so the rule calls it a tie and sends it to the tree model"
+            )
+        return top["model"], (
+            f"{top['model']} and {second['model']} are tied within {spread:.4f}, but neither is "
+            f"the tree candidate, so the higher score stands"
+        )
+    return top["model"], (
+        f"{top['model']} leads {second['model']} by {gap:.4f}, wider than the paired fold spread "
+        f"of {spread:.4f}"
+    )
+
+
 def compare(train: pd.DataFrame, weighted: bool = False,
             only: list[str] | None = None) -> list[dict]:
     cv = make_cv()
@@ -87,10 +166,7 @@ def compare(train: pd.DataFrame, weighted: bool = False,
     for name, pipe in candidates(train, weighted).items():
         if only is not None and name not in only:
             continue
-        start = time.perf_counter()
-        pr = cross_val_score(pipe, X, y, cv=cv, scoring="average_precision", n_jobs=1)
-        roc = cross_val_score(pipe, X, y, cv=cv, scoring="roc_auc", n_jobs=1)
-        elapsed = time.perf_counter() - start
+        pr, roc, oof, elapsed = _cv_scores(pipe, X, y, cv)
         rows.append(
             {
                 "model": name,
@@ -98,6 +174,7 @@ def compare(train: pd.DataFrame, weighted: bool = False,
                 "pr_auc_mean": float(pr.mean()), "pr_auc_std": float(pr.std()),
                 "roc_auc_mean": float(roc.mean()), "roc_auc_std": float(roc.std()),
                 "fit_seconds": elapsed, "fold_pr_auc": list(np.round(pr, 4)),
+                **_cost_columns(y, oof),
             }
         )
         print(f"{name:15s} PR-AUC {pr.mean():.4f} +/- {pr.std():.4f} | "
@@ -131,16 +208,14 @@ def compare_oversampled(train: pd.DataFrame, only: list[str] | None = None) -> l
     for name, pipe in oversampled_candidates(train).items():
         if only is not None and not any(name.startswith(o) for o in only):
             continue
-        start = time.perf_counter()
-        pr = cross_val_score(pipe, X, y, cv=cv, scoring="average_precision", n_jobs=1)
-        roc = cross_val_score(pipe, X, y, cv=cv, scoring="roc_auc", n_jobs=1)
-        elapsed = time.perf_counter() - start
+        pr, roc, oof, elapsed = _cv_scores(pipe, X, y, cv)
         rows.append(
             {
                 "model": name, "treatment": "oversample_in_fold",
                 "pr_auc_mean": float(pr.mean()), "pr_auc_std": float(pr.std()),
                 "roc_auc_mean": float(roc.mean()), "roc_auc_std": float(roc.std()),
                 "fit_seconds": elapsed, "fold_pr_auc": list(np.round(pr, 4)),
+                **_cost_columns(y, oof),
             }
         )
         print(f"{name:26s} PR-AUC {pr.mean():.4f} +/- {pr.std():.4f} | "
