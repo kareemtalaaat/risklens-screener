@@ -67,6 +67,8 @@ def values():
         "selection_summary": tables.selection_summary(),
         "segment_table": tables.segment(),
         "segment_finding": tables.segment_finding(),
+        "permutation_table": tables.permutation(),
+        "permutation_reading": tables.permutation_reading(),
         "paired_table": tables.paired(), "tuning_paragraph": tables.tuning(),
         "search_ranges": tables.search_ranges(), "rule_short": tables.rule_short(),
         "calibration_paragraph": tables.calibration(),
@@ -92,7 +94,7 @@ def pdf_bytes(markdown):
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image
     from reportlab.pdfgen import canvas
     from matplotlib import get_data_path
 
@@ -104,6 +106,9 @@ def pdf_bytes(markdown):
     title = ParagraphStyle("title", parent=body, fontName="DejaVuBold", fontSize=17, leading=22, spaceAfter=12)
     heading = ParagraphStyle("heading", parent=body, fontName="DejaVuBold", fontSize=12, leading=16, spaceBefore=10)
     cell = ParagraphStyle("cell", parent=body, fontSize=7, leading=10, spaceAfter=0)
+    bullet = ParagraphStyle("bullet", parent=body, leftIndent=12, bulletIndent=2)
+    code = ParagraphStyle("code", parent=body, fontName="DejaVu", fontSize=7.5, leading=11,
+                          leftIndent=10, textColor=colors.HexColor("#333333"))
 
     def inline(text):
         text = escape(text)
@@ -136,6 +141,33 @@ def pdf_bytes(markdown):
                 ]))
                 story.extend([table, Spacer(1, 9)])
             continue
+        if line.startswith("```"):
+            # A fenced block is its own paragraph. Joining it to the prose around it is what made
+            # the limitations and the code block run together in the round-9 PDF.
+            i += 1
+            block = []
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                block.append(escape(lines[i]))
+                i += 1
+            i += 1
+            story.extend([Paragraph("<br/>".join(block) if block else " ", code), Spacer(1, 7)])
+            continue
+        if line.startswith("!["):
+            match = re.match(r"!\[(.*?)\]\((.*?)\)", line)
+            if match:
+                target = (ROOT / "report" / match.group(2)).resolve()
+                if target.exists():
+                    from PIL import Image as PILImage
+                    with PILImage.open(target) as img:
+                        w, h = img.size
+                    width = 505.0
+                    story.extend([Image(str(target), width=width, height=width * h / w), Spacer(1, 9)])
+            i += 1
+            continue
+        if line.startswith(("- ", "* ")):
+            story.append(Paragraph("&bull; " + inline(line[2:]), bullet))
+            i += 1
+            continue
         if line.startswith("#"):
             level = len(line) - len(line.lstrip("#"))
             story.append(Paragraph(inline(line.lstrip("# ").strip()), title if level == 1 else heading))
@@ -143,7 +175,8 @@ def pdf_bytes(markdown):
             continue
         paragraph = [line]
         i += 1
-        while i < len(lines) and lines[i].strip() and not lines[i].strip().startswith(("#", "|", "<!--")):
+        while i < len(lines) and lines[i].strip() and not lines[i].strip().startswith(
+                ("#", "|", "<!--", "```", "![", "- ", "* ")):
             if lines[i].strip() == "---":
                 break
             paragraph.append(lines[i].strip())

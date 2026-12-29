@@ -125,6 +125,44 @@ def segment_finding():
     return "\n\n".join(parts)
 
 
+def permutation():
+    """The permutation table, with the noise column where it actually ranks."""
+    rows = sorted(read_csv("permutation_with_noise.csv"),
+                  key=lambda r: -float(r["importance_mean"]))
+    top = rows[:6]
+    noise = [r for r in rows if r["feature"] == "random_noise"]
+    lines = ["| Feature | Drop in PR-AUC when shuffled | SD |", "| --- | --- | --- |"]
+    for row in top:
+        lines.append(f"| {row['feature'].replace('num__', '')} | {float(row['importance_mean']):.4f} | "
+                     f"{float(row['importance_std']):.4f} |")
+    for row in noise:
+        if row not in list(top):
+            lines.append(f"| {row['feature']} | {float(row['importance_mean']):.4f} | "
+                         f"{float(row['importance_std']):.4f} |")
+    return "\n".join(lines)
+
+
+def permutation_reading():
+    """What the permutation numbers say, in one reading rather than a table left to speak for itself."""
+    ranked = sorted(read_csv("permutation_with_noise.csv"),
+                    key=lambda r: -float(r["importance_mean"]))
+    first, second = ranked[0], ranked[1]
+    noise_rank = next(i for i, r in enumerate(ranked, start=1) if r["feature"] == "random_noise")
+    noise = ranked[noise_rank - 1]
+    ratio = float(first["importance_mean"]) / max(float(second["importance_mean"]), 1e-9)
+    return (
+        f"**Reading the explanations.** The model is driven by one feature: {first['feature'].replace('num__', '')} "
+        f"costs {float(first['importance_mean']):.3f} PR-AUC when shuffled, {ratio:.0f} times the next feature "
+        f"({second['feature'].replace('num__', '')} at {float(second['importance_mean']):.3f}), and the SHAP "
+        f"summary shows the same shape from the other direction. The random-noise column, fitted in the "
+        f"selected forest's own pipeline with its own hyperparameters, ranks {noise_rank} of "
+        f"{len(ranked)} at {float(noise['importance_mean']):+.4f}: a feature with no signal earns nothing, "
+        f"which is the check that the rest of the ranking is not noise. For the retention manager this "
+        f"means the review list is mostly a repayment-history list, and the bill and payment-amount "
+        f"features only move the order within a band."
+    )
+
+
 def shap():
     """The SHAP additivity check, in the units it was computed in."""
     data = read_json("shap_additivity.json")

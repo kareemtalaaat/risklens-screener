@@ -292,22 +292,31 @@ def stage_evaluation() -> None:
     perm.to_csv(OUT / "permutation_importance.csv", index=False)
     print(perm.round(4).to_string(index=False))
 
+    # The noise column is a like-for-like copy: the selected model's own preprocessing and the
+    # selected model's own hyperparameters, refitted with one standard-normal column added. The
+    # round-9 review caught the earlier version using a fresh 100-tree forest with a different leaf
+    # size, which makes the noise column a comparison of two models rather than of one feature.
+    from sklearn.base import clone
+    from sklearn.inspection import permutation_importance
+
     rng = np.random.default_rng(SEED)
-    noise_train = train.copy()
-    noise_test = test.copy()
-    noise_train["random_noise"] = rng.normal(0, 1, len(noise_train))
-    noise_test["random_noise"] = rng.normal(0, 1, len(noise_test))
-    cols = feature_columns(train) + ["random_noise"]
-    sanity = Pipeline([
-        ("prep", ColumnTransformer([
-            ("num", Pipeline([("imputer", SimpleImputer(strategy="median")),
-                              ("scaler", StandardScaler())]), cols)]))
-        , ("model", RandomForestClassifier(n_estimators=100, min_samples_leaf=10,
-                                          random_state=SEED, n_jobs=-1)),
-    ])
-    sanity.fit(noise_train[cols], noise_train[TARGET])
-    sanity_perm = evaluate.permutation_table(sanity, noise_test[cols],
-                                             noise_test[TARGET].to_numpy())
+    prep_sel = pipe.named_steps["prep"]
+    X_train_t = prep_sel.transform(train[feature_columns(train)])
+    X_test_t = prep_sel.transform(test[feature_columns(test)])
+    noise_train = rng.normal(0, 1, (X_train_t.shape[0], 1))
+    noise_test = rng.normal(0, 1, (X_test_t.shape[0], 1))
+    X_train_n = np.hstack([X_train_t, noise_train])
+    X_test_n = np.hstack([X_test_t, noise_test])
+    sanity = clone(pipe.named_steps["model"])
+    sanity.fit(X_train_n, train[TARGET])
+    sanity_result = permutation_importance(
+        sanity, X_test_n, test[TARGET].to_numpy(), scoring="average_precision",
+        n_repeats=3, random_state=SEED, n_jobs=1)
+    names = list(prep_sel.get_feature_names_out()) + ["random_noise"]
+    sanity_perm = (pd.DataFrame({"feature": names,
+                                 "importance_mean": sanity_result.importances_mean,
+                                 "importance_std": sanity_result.importances_std})
+                   .sort_values("importance_mean", ascending=False).reset_index(drop=True))
     sanity_perm.to_csv(OUT / "permutation_with_noise.csv", index=False)
     print(sanity_perm.tail(3).round(4).to_string(index=False))
 

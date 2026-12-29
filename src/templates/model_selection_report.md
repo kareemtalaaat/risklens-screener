@@ -124,6 +124,12 @@ here should be read together, not as a checklist where both must reach zero.
 
 ${shap}
 
+![SHAP summary: mean absolute contribution per feature on the test set](../figures/shap_bar.png)
+
+${permutation_table}
+
+${permutation_reading}
+
 The figures are in `figures/`: `shap_bar.png` and `shap_beeswarm.png` for the whole test set, and
 three waterfalls for the cases the brief asks for, a correct high-risk account, a correct low-risk
 account and a false negative, in `shap_waterfall_*.png`. The permutation table, with the random-noise

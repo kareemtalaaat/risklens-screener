@@ -171,6 +171,20 @@ here should be read together, not as a checklist where both must reach zero.
 
 SHAP values for the selected random forest are in probability units. Additivity is checked on every one of the 6,000 test rows: the SHAP sum plus the base value reproduces the model probability to within **1e-12**, which is floating-point noise at this scale, and the example customer's check is printed in `outputs/shap_additivity.json`.
 
+![SHAP summary: mean absolute contribution per feature on the test set](../figures/shap_bar.png)
+
+| Feature | Drop in PR-AUC when shuffled | SD |
+| --- | --- | --- |
+| PAY_0 | 0.1631 | 0.0087 |
+| PAY_2 | 0.0136 | 0.0025 |
+| PAY_AMT1 | 0.0062 | 0.0010 |
+| PAY_5 | 0.0053 | 0.0027 |
+| PAY_3 | 0.0052 | 0.0023 |
+| BILL_AMT1 | 0.0047 | 0.0002 |
+| random_noise | -0.0006 | 0.0003 |
+
+**Reading the explanations.** The model is driven by one feature: PAY_0 costs 0.163 PR-AUC when shuffled, 12 times the next feature (PAY_2 at 0.014), and the SHAP summary shows the same shape from the other direction. The random-noise column, fitted in the selected forest's own pipeline with its own hyperparameters, ranks 27 of 27 at -0.0006: a feature with no signal earns nothing, which is the check that the rest of the ranking is not noise. For the retention manager this means the review list is mostly a repayment-history list, and the bill and payment-amount features only move the order within a band.
+
 The figures are in `figures/`: `shap_bar.png` and `shap_beeswarm.png` for the whole test set, and
 three waterfalls for the cases the brief asks for, a correct high-risk account, a correct low-risk
 account and a false negative, in `shap_waterfall_*.png`. The permutation table, with the random-noise
