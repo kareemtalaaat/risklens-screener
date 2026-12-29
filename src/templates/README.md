@@ -35,7 +35,8 @@ ${policy}
 
 The dataset is the UCI *Default of Credit Card Clients* set (Taiwan, 2005), downloaded from
 `https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients` on 21 December 2026 and
-placed in `data/`, which is git-ignored. Everything was built and run on Linux (Ubuntu 24.04)
+placed in `data/`; `data/credit_default.xls` is committed, so a fresh clone can run the pipeline
+without downloading anything. Everything was built and run on Linux (Ubuntu 24.04)
 with Python 3.11 on CPU. The brief's own copy of the data is `c3-t10-course-datasets.zip`.
 
 | Model | Fitted in |
@@ -88,7 +89,12 @@ The first thing the code prints, and what `src/data.py` records:
 
 ${data_bullets}
 - every column is `int64` in the file, so the categorical ones are coded integers;
-- **undocumented codes found:** `EDUCATION` contains 0, which the dataset documentation does not define, and `MARRIAGE` contains 0. `EDUCATION` 0 is treated as missing and merged into `others` (4); 5 and 6 stay as the documented "unknown" levels. `MARRIAGE` is not a feature, so its 0 is left in the data and only recorded.
+- **undocumented codes found:** `EDUCATION` contains 0, which the dataset documentation does not define, and `MARRIAGE` contains 0. `EDUCATION` 0 is treated as missing and merged into `others` (4). The description defines only 1
+  (graduate school), 2 (university), 3 (high school) and 4 (others), so 5 and 6 are **not documented
+  levels**: they are kept as their own unknown category and are never read as more education than 4. `MARRIAGE` is not a feature, so its 0 is left in the data and only recorded. The repayment-status
+  columns document -1 (paid in full) and 1-9 (months of delay); -2 and 0 are not defined by the
+  description and are audited as undefined codes rather than given a meaning. In the segment table
+  code 0 is its own band of 10,573 accounts, which is where the model's misses concentrate.
 
 **Feature policy** (decided in `PLAN.md`, before fitting): `SEX` and `MARRIAGE` are
 not features; `AGE` is, banded for reporting; `EDUCATION` enters as a
@@ -121,14 +127,23 @@ cannot quietly reintroduce them.
 | Prior baseline | none | 0.2212 ± 0.0001 | 0.5000 ± 0.0000 |
 | Logistic regression | none | 0.5083 ± 0.0139 | 0.7287 ± 0.0087 |
 | **Random forest (selected)** | none | **0.5570 ± 0.0140** | **0.7824 ± 0.0094** |
-| LightGBM | none | 0.5466 ± 0.0186 | 0.7745 ± 0.0098 |
+| LightGBM | none | 0.5504 ± 0.0157 | 0.7763 ± 0.0088 |
 | Random forest | class weights | 0.5547 ± 0.0151 | 0.7820 ± 0.0087 |
 | Random forest | in-fold oversampling | 0.5506 ± 0.0141 | 0.7801 ± 0.0096 |
 
 The forest beats logistic on all five folds (+0.0487 ± 0.0138) and LightGBM on
-four of five (+0.0104 ± 0.0088). Neither imbalance treatment helps: class weights
-cost 0.0023 and oversampling 0.0064 PR-AUC, because both move probabilities and
-PR-AUC only sees the ranking.
+four of five (+0.0066 ± 0.0074), a difference the paired spread cannot separate
+from noise. Neither imbalance treatment helps **on ranking**: class weights cost
+0.0023 and oversampling 0.0064 PR-AUC, because both move probabilities and PR-AUC
+only sees the ranking. **Both of them lower expected cost**, which is the number
+the lender actually pays: 12,861 units with class weights and 13,083 with in-fold
+oversampling, against 13,109 for the plain forest. The conclusion this report
+draws is therefore not that the treatments fail but that they trade ranking for
+cost, and since the decision is a threshold on cost, the weighted forest is the
+better operating model once its own threshold (0.34) is retuned on out-of-fold
+probabilities. It is reported as a treatment result, not adopted, because the
+selection rule was written for the untuned comparison and changing the selected
+model after seeing these numbers is exactly what the rule forbids.
 
 ${test_summary}
 

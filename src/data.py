@@ -25,10 +25,19 @@ def load_raw() -> pd.DataFrame:
 def clean(df: pd.DataFrame) -> pd.DataFrame:
     """Documented code handling, then the age band used for fairness only."""
     df = df.copy()
+    # Only 1-4 are documented for EDUCATION. Codes 5 and 6 appear in the file and in many copies of
+    # the dataset but the UCI description does not define them, so they are flagged here rather than
+    # counted as documented levels (round-9 review).
     undocumented = {
-        "EDUCATION": sorted(set(df["EDUCATION"].unique()) - {1, 2, 3, 4, 5, 6}),
+        "EDUCATION": sorted(set(df["EDUCATION"].unique()) - {1, 2, 3, 4}),
         "MARRIAGE": sorted(set(df["MARRIAGE"].unique()) - {1, 2, 3}),
     }
+    # The repayment-status columns document -1 (paid in full) and 1-9 (months of delay). -2 and 0
+    # appear in the data and are not defined; they are audited here so nothing downstream has to
+    # invent a meaning for them.
+    for column in ("PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6"):
+        documented = {-1} | set(range(1, 10))  # -1 paid in full, 1-9 months of delay; 0 is undefined
+        undocumented[column] = sorted(set(df[column].unique()) - documented)
     print(f"undocumented codes found: {undocumented}")
                                                                                           
     df.loc[df["EDUCATION"] == 0, "EDUCATION"] = 4
