@@ -346,7 +346,13 @@ def calibration():
         f"scoring on the same rows would have shown an improvement that does not exist, which is why "
         f"the split inside validation is there. The probabilities used in the cost calculation are the "
         f"ones this decision left in place, and `figures/reliability_diagram.png` is drawn on the "
-        f"held-out half for the same reason."
+        f"held-out half for the same reason. **Whether to trust the probabilities:** yes for ranking "
+        f"and for the threshold, no for the number itself. The reliability diagram shows the predicted "
+        f"probabilities tracking the observed default rate across the range, and the Brier score is "
+        f"reported beside it, so a predicted 0.20 means roughly one default in five in this cohort. "
+        f"That is a statement about this cohort and this dataset, not a claim that the next cohort will "
+        f"be calibrated the same way; the model should be recalibrated on the next cohort before its "
+        f"probabilities are quoted to a borrower."
     )
 
 

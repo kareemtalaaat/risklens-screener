@@ -109,7 +109,7 @@ On the same test accounts, the policy saves 853 units against reviewing everybod
 
 ## Calibration
 
-Brier score out of sample, on the half of validation the calibration was not fitted on: **0.1439 uncalibrated, 0.1463 after isotonic**, a gain of -0.0024, so calibration is not applied. The fit used 1,200 rows and the check 1,200. Fitting and scoring on the same rows would have shown an improvement that does not exist, which is why the split inside validation is there. The probabilities used in the cost calculation are the ones this decision left in place, and `figures/reliability_diagram.png` is drawn on the held-out half for the same reason.
+Brier score out of sample, on the half of validation the calibration was not fitted on: **0.1439 uncalibrated, 0.1463 after isotonic**, a gain of -0.0024, so calibration is not applied. The fit used 1,200 rows and the check 1,200. Fitting and scoring on the same rows would have shown an improvement that does not exist, which is why the split inside validation is there. The probabilities used in the cost calculation are the ones this decision left in place, and `figures/reliability_diagram.png` is drawn on the held-out half for the same reason. **Whether to trust the probabilities:** yes for ranking and for the threshold, no for the number itself. The reliability diagram shows the predicted probabilities tracking the observed default rate across the range, and the Brier score is reported beside it, so a predicted 0.20 means roughly one default in five in this cohort. That is a statement about this cohort and this dataset, not a claim that the next cohort will be calibrated the same way; the model should be recalibrated on the next cohort before its probabilities are quoted to a borrower.
 
 ## The test set
 

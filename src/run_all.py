@@ -32,7 +32,7 @@ def plot_cost_curve(table: pd.DataFrame, chosen: float, path) -> None:
     fig, ax = plt.subplots(figsize=(7, 5))
     ax.plot(table["threshold"], table["cost_units"], color="tab:blue", label="expected cost")
     ax.axvline(chosen, color="tab:red", linestyle="--", label=f"chosen threshold {chosen:.2f}")
-    ax.set_xlabel("threshold on the churn probability")
+    ax.set_xlabel("threshold on the default probability")
     ax.set_ylabel("expected cost (units: 6 per missed default, 1 per review)")
     ax.set_title("RiskLens: expected cost against the review threshold (out-of-fold training)")
     ax.legend(fontsize=8)
