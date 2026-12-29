@@ -228,7 +228,8 @@ not as a finding.
 step is worth more than everything else in the model put together. A reviewer reading the SHAP
 waterfalls sees the same thing in the order the contributions appear. The bill amounts matter
 together rather than individually, because they move with each other. SHAP values are in
-**log-odds** (the model's raw margin), not in probability units, and additivity is checked against
+**probability units** - percentage points of default probability, the same units the model outputs -
+and additivity is checked against
 that margin.
 
 ---

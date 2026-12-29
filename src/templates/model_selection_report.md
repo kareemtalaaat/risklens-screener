@@ -136,6 +136,8 @@ individual importances are read together rather than ranked against each other.
 
 ${segment_table}
 
+${segment_finding}
+
 These are out-of-fold predictions on the training part, not the test set, so every line is
 exploratory: a hypothesis to check on the next cohort rather than a result. Segments under 100 rows
 are flagged, and their confidence intervals are wide by construction. The PAY_0 bands are the

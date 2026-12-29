@@ -181,22 +181,26 @@ individual importances are read together rather than ranked against each other.
 
 ## Segment error analysis
 
-| Segment | n | Default rate | Recall (95% CI) | Precision (95% CI) | Small |
-| --- | --- | --- | --- | --- | --- |
-| EDUCATION 6 | 41 | 0.146 | 0.167 (0.000-0.500) | 0.071 (0.000-0.214) | True |
-| EDUCATION 3 | 3530 | 0.249 | 0.768 (0.740-0.795) | 0.404 (0.381-0.427) | False |
-| EDUCATION 2 | 10103 | 0.238 | 0.734 (0.715-0.752) | 0.410 (0.396-0.425) | False |
-| EDUCATION 1 | 7618 | 0.193 | 0.717 (0.694-0.739) | 0.376 (0.359-0.394) | False |
-| EDUCATION 5 | 211 | 0.066 | 0.500 (0.286-0.786) | 0.119 (0.034-0.203) | False |
-| EDUCATION 4 | 97 | 0.052 | 0.400 (0.000-0.800) | 0.100 (0.000-0.250) | True |
-| age_band 50+ | 1938 | 0.251 | 0.764 (0.725-0.801) | 0.415 (0.384-0.448) | False |
-| age_band under 30 | 6944 | 0.230 | 0.760 (0.740-0.780) | 0.396 (0.378-0.413) | False |
-| age_band 40-49 | 4585 | 0.226 | 0.717 (0.689-0.744) | 0.407 (0.386-0.429) | False |
-| age_band 30-39 | 8133 | 0.204 | 0.709 (0.687-0.731) | 0.382 (0.365-0.400) | False |
-| pay0_band 1-2 months late | 4633 | 0.491 | 0.985 (0.979-0.989) | 0.516 (0.500-0.530) | False |
-| pay0_band paid in full or -2 (undefined) | 6080 | 0.151 | 0.573 (0.541-0.605) | 0.254 (0.235-0.273) | False |
-| pay0_band 3+ months late | 314 | 0.720 | 1.000 (1.000-1.000) | 0.720 (0.672-0.768) | False |
-| pay0_band 0 (undefined: not a delay) | 10573 | 0.129 | 0.377 (0.351-0.403) | 0.240 (0.222-0.259) | False |
+| Segment | n | Default rate | Error rate | Recall (95% CI) | Precision (95% CI) | Small |
+| --- | --- | --- | --- | --- | --- | --- |
+| EDUCATION 6 | 41 | 0.146 | 0.439 | 0.167 (0.000-0.500) | 0.071 (0.000-0.214) | True |
+| EDUCATION 3 | 3530 | 0.249 | 0.340 | 0.768 (0.740-0.795) | 0.404 (0.381-0.427) | False |
+| EDUCATION 2 | 10103 | 0.238 | 0.314 | 0.734 (0.715-0.752) | 0.410 (0.396-0.425) | False |
+| EDUCATION 1 | 7618 | 0.193 | 0.284 | 0.717 (0.694-0.739) | 0.376 (0.359-0.394) | False |
+| EDUCATION 5 | 211 | 0.066 | 0.280 | 0.500 (0.286-0.786) | 0.119 (0.034-0.203) | False |
+| EDUCATION 4 | 97 | 0.052 | 0.216 | 0.400 (0.000-0.800) | 0.100 (0.000-0.250) | True |
+| age_band 50+ | 1938 | 0.251 | 0.330 | 0.764 (0.725-0.801) | 0.415 (0.384-0.448) | False |
+| age_band under 30 | 6944 | 0.230 | 0.322 | 0.760 (0.740-0.780) | 0.396 (0.378-0.413) | False |
+| age_band 40-49 | 4585 | 0.226 | 0.300 | 0.717 (0.689-0.744) | 0.407 (0.386-0.429) | False |
+| age_band 30-39 | 8133 | 0.204 | 0.293 | 0.709 (0.687-0.731) | 0.382 (0.365-0.400) | False |
+| pay0_band 1-2 months late | 4633 | 0.491 | 0.461 | 0.985 (0.979-0.989) | 0.516 (0.500-0.530) | False |
+| pay0_band paid in full or -2 (undefined) | 6080 | 0.151 | 0.319 | 0.573 (0.541-0.605) | 0.254 (0.235-0.273) | False |
+| pay0_band 3+ months late | 314 | 0.720 | 0.280 | 1.000 (1.000-1.000) | 0.720 (0.672-0.768) | False |
+| pay0_band 0 (undefined: not a delay) | 10573 | 0.129 | 0.233 | 0.377 (0.351-0.403) | 0.240 (0.222-0.259) | False |
+
+**What the table says.** The weakest large segment is the PAY_0 = 0 (undefined: not a delay) band: 10,573 accounts, recall 0.377 (0.351-0.403) at an error rate of 0.233. Those accounts are the ones the policy would most often miss, and the band is a large enough share of the portfolio that the miss rate on it sets the overall miss rate.
+
+The 6,080 accounts in the paid-in-full band (PAY_0 = -1, with -2 undefined) are not the no-delay group: code 0 is undefined in the dataset too and is a separate band of 10,573 accounts. Calling -1 the no-delay group would merge two different populations.
 
 These are out-of-fold predictions on the training part, not the test set, so every line is
 exploratory: a hypothesis to check on the next cohort rather than a result. Segments under 100 rows

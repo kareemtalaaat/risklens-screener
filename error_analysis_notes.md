@@ -19,15 +19,19 @@ under 100 accounts are flagged.
 | age band: 40-49 | 4,585 | 0.226 | 0.300 | 0.717 (0.689-0.744) | 0.407 (0.386-0.429) | |
 | age band: 30-39 | 8,133 | 0.204 | 0.293 | 0.709 (0.687-0.731) | 0.382 (0.365-0.400) | |
 | PAY_0: 1-2 months late | 4,633 | 0.491 | 0.461 | 0.985 (0.979-0.989) | 0.516 (0.500-0.530) | |
-| PAY_0: no delay | 6,080 | 0.151 | 0.319 | 0.573 (0.541-0.605) | 0.254 (0.235-0.273) | |
+| PAY_0: 0 (undefined: not a delay) | 10,573 | 0.129 | 0.233 | 0.377 (0.351-0.403) | 0.240 (0.222-0.259) | |
+| PAY_0: -1 paid in full (with -2 undefined) | 6,080 | 0.151 | 0.319 | 0.573 (0.541-0.605) | 0.254 (0.235-0.273) | |
 
 ## The finding that matters
 
-**The misses are concentrated among accounts with no repayment delay.** That
-segment is 6,080 accounts with a 15.1% default rate: it still defaults at two
-thirds of the portfolio average, but recall inside it is only **0.573** against
-**0.985** where there is a one-to-two month delay. The intervals do not overlap.
-The mechanism is visible in the threshold: an account with no delay rarely
+**The misses are concentrated in the band the dataset does not define.** Code 0
+is 10,573 accounts, the largest single band, and recall inside it is **0.377**
+against **0.985** where there is a one-to-two month delay. The intervals do not
+overlap. The earlier version of this note called the 6,080 paid-in-full accounts
+the no-delay group, which was wrong twice: code 0 is also undefined and is a
+separate, larger band, and the paid-in-full band's recall is 0.573, not 0.377.
+The band that sets the overall miss rate is code 0.
+The mechanism is visible in the threshold: an account that has not been late rarely
 reaches a probability of 0.17 even when it defaults, so the screen does not see
 it.
 
@@ -52,6 +56,6 @@ different question from recall.
 
 ## What is not claimed
 
-- No cause is inferred for the no-delay segment's misses.
+- No cause is inferred for code 0's misses.
 - The small education groups (41 and 97 accounts) are flagged and are not findings.
 - This is out-of-fold training data. The test set was used once, for the numbers in `outputs/test_metrics.json`.

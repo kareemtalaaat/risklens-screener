@@ -66,6 +66,7 @@ def values():
         "selection_paragraph": tables.selection(), "shap": tables.shap(),
         "selection_summary": tables.selection_summary(),
         "segment_table": tables.segment(),
+        "segment_finding": tables.segment_finding(),
         "paired_table": tables.paired(), "tuning_paragraph": tables.tuning(),
         "search_ranges": tables.search_ranges(), "rule_short": tables.rule_short(),
         "calibration_paragraph": tables.calibration(),

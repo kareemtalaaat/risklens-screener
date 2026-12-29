@@ -85,17 +85,44 @@ def segment():
     """The segment error table."""
     rows = read_csv("segment_errors.csv")
     lines = [
-        "| Segment | n | Default rate | Recall (95% CI) | Precision (95% CI) | Small |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| Segment | n | Default rate | Error rate | Recall (95% CI) | Precision (95% CI) | Small |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         lines.append(
             f"| {row['segment_type']} {row['segment']} | {row['n']} | {float(row['default_rate']):.3f} | "
+            f"{float(row['error_rate']):.3f} | "
             f"{float(row['recall']):.3f} ({float(row['recall_ci_low']):.3f}-{float(row['recall_ci_high']):.3f}) | "
             f"{float(row['precision']):.3f} ({float(row['precision_ci_low']):.3f}-{float(row['precision_ci_high']):.3f}) | "
             f"{row['small_segment']} |"
         )
     return "\n".join(lines)
+
+
+def segment_finding():
+    """What the segment table actually says, named rather than left to the reader."""
+    rows = read_csv("segment_errors.csv")
+    bands = [r for r in rows if r["segment_type"] == "pay0_band"]
+    large = [r for r in bands if str(r["small_segment"]).lower() not in ("true", "1")]
+    worst = min(large, key=lambda r: float(r["recall"])) if large else None
+    parts = []
+    if worst is not None:
+        parts.append(
+            f"**What the table says.** The weakest large segment is the PAY_0 = {worst['segment']} band: "
+            f"{int(float(worst['n'])):,} accounts, recall {float(worst['recall']):.3f} "
+            f"({float(worst['recall_ci_low']):.3f}-{float(worst['recall_ci_high']):.3f}) at an error rate of "
+            f"{float(worst['error_rate']):.3f}. Those accounts are the ones the policy would most often miss, "
+            f"and the band is a large enough share of the portfolio that the miss rate on it sets the "
+            f"overall miss rate.")
+    paid = [r for r in bands if "paid in full" in str(r["segment"])]
+    if paid:
+        r = paid[0]
+        parts.append(
+            f"The {int(float(r['n'])):,} accounts in the paid-in-full band (PAY_0 = -1, with -2 undefined) are "
+            f"not the no-delay group: code 0 is undefined in the dataset too and is a separate band of "
+            f"{next((int(float(x['n'])) for x in bands if str(x['segment']).startswith('0')), 0):,} accounts. "
+            f"Calling -1 the no-delay group would merge two different populations.")
+    return "\n\n".join(parts)
 
 
 def shap():
