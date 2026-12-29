@@ -1,3 +1,3 @@
 model,fit_seconds
-lightgbm_tuned,1.7774258640000085
-random_forest_tuned,7.196281069000008
+lightgbm_tuned,1.2127315650000128
+random_forest_tuned,8.083160643999918

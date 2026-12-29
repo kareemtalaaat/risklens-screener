@@ -59,7 +59,7 @@ moves the probability scale and a shared threshold would compare scales rather t
 | logistic − lightgbm | -0.0421 | ± 0.0130 | no |
 | random_forest − lightgbm | +0.0066 | ± 0.0074 | no |
 
-**Tuning.** The strongest family on the shared folds is random_forest at 0.5570. lightgbm_tuned: CV PR-AUC 0.5573 (early stopping picked 145 trees on the validation set); random_forest_tuned: CV PR-AUC 0.5562 (randomized search, 3 candidates, 5 stratified folds); logistic: CV PR-AUC 0.5083 (untuned reference for the linear family).
+**Tuning.** The strongest family on the shared folds is random_forest at 0.5570. lightgbm_tuned: CV PR-AUC 0.5610 (early stopping picked 145 trees on the validation set, and the scored candidate is fitted with exactly that many); random_forest_tuned: CV PR-AUC 0.5562 (randomized search, 3 candidates, 5 stratified folds); logistic: CV PR-AUC 0.5083 (untuned reference for the linear family).
 
 **Search ranges.** `RandomizedSearchCV`, 5 stratified folds, both on the training rows only. LightGBM, 12 candidates: `n_estimators` [200, 300, 400, 600], `num_leaves` [15, 31, 63], `learning_rate` [0.02, 0.05, 0.1], `min_child_samples` [10, 20, 40], `subsample` [0.7, 0.9, 1.0], `colsample_bytree` [0.7, 0.9, 1.0]. Random forest, 3 candidates: `n_estimators` [80], `max_depth` [None, 8, 14], `min_samples_leaf` [1, 5, 20], `max_features` ['sqrt', 0.5]. These strings are printed from `src/models.py::LGB_SPACE` and `RF_SPACE`, the same objects the search iterates over, so the report cannot drift from the code.
 
@@ -67,10 +67,10 @@ moves the probability scale and a shared threshold would compare scales rather t
 
 | Candidate | CV PR-AUC | Expected cost (units) | Cost per account | Share reviewed | Its own threshold |
 | --- | --- | --- | --- | --- | --- |
-| lightgbm_tuned | 0.5573 | 13,144 | 0.609 | 47.2% | 0.15 |
+| lightgbm_tuned | 0.5610 | 13,113 | 0.607 | 40.6% | 0.17 |
 | random_forest_tuned | 0.5562 | 13,001 | 0.602 | 41.1% | 0.17 |
 
-**Which criterion decided.** lightgbm_tuned ranks first at 0.5573 against random_forest_tuned at 0.5562, a gap of 0.0011, inside the paired fold spread of 0.0050 between those two candidates. So the first criterion cannot separate them, and the second one does: expected cost on out-of-fold predictions is 13,001 units for random_forest_tuned against 13,144 for lightgbm_tuned, a difference of 143 units. **random_forest_tuned is frozen on the second criterion**, and the third (fit time) is never reached.
+**Which criterion decided.** lightgbm_tuned ranks first at 0.5610 against random_forest_tuned at 0.5562, a gap of 0.0047, inside the paired fold spread of 0.0062 between those two candidates. So the first criterion cannot separate them, and the second one does: expected cost on out-of-fold predictions is 13,001 units for random_forest_tuned against 13,113 for lightgbm_tuned, a difference of 112 units. **random_forest_tuned is frozen on the second criterion**, and the third (fit time) is never reached.
 
 **That the rule changed, and when.** The rule was changed on 29 December 2026, after the round-8 review pointed out that a rule ending in 'a tie goes to the tree model' cannot separate two tree candidates. The earlier rule had one criterion and one final tie-break; this one adds expected cost and then fit time before that final tie-break, and it was written down before the run that applies it. Nothing in the results was re-picked by hand: the run applies the rule as written and prints which criterion decided.
 

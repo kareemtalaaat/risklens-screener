@@ -1,2 +1,2 @@
 model_a,model_b,mean_pr_auc_a,mean_pr_auc_b,mean_fold_difference,std_fold_difference,min_fold_difference,max_fold_difference,all_folds_favour_a,looks_like_noise
-lightgbm_tuned,random_forest_tuned,0.55732,0.55626,0.0010600000000000164,0.00502722587517214,-0.00660000000000005,0.005300000000000082,False,True
+lightgbm_tuned,random_forest_tuned,0.56096,0.55626,0.0047000000000000375,0.006195562928419001,-0.005199999999999982,0.010299999999999976,False,True

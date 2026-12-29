@@ -123,15 +123,23 @@ def stage_tune() -> None:
 
     # Per-fold scores for the two tuned candidates, on the same folds as the comparison, so the
     # decision rule can use the paired spread of their difference rather than a mean alone.
-    lgb_tuned_pipe = models.candidates(train)["lightgbm"].set_params(
-        **{f"model__{k}": v for k, v in lgb_params.items()})
+    # The scored candidate is the early-stopped model. Before the round-9 review it was not: the
+    # search's 300 trees were scored while a separate 145-tree fit was reported as the early-stopped
+    # result, so the tree count the report quoted never reached the number the rule used. The count
+    # from early stopping is now the one the candidate is built with.
+    scored_lgb_params = {f"model__{k}": v for k, v in lgb_params.items()}
+    scored_lgb_params["model__n_estimators"] = best_iter
+    lgb_tuned_pipe = models.candidates(train)["lightgbm"].set_params(**scored_lgb_params)
+    # The params written beside the candidate are the ones it was fitted with, not the search's.
+    lgb_params_scored = dict(lgb_params, n_estimators=best_iter)
     rf_tuned_pipe = models.candidates(train)["random_forest"].set_params(
         **{f"model__{k}": v for k, v in rf_params.items()})
     lgb_eval = models.evaluate_pipe(lgb_tuned_pipe, train)
     rf_eval = models.evaluate_pipe(rf_tuned_pipe, train)
     tuned_rows = [
-        {"model": "lightgbm_tuned", "params": json.dumps(lgb_params),
-         "note": f"early stopping picked {best_iter} trees on the validation set", **lgb_eval},
+        {"model": "lightgbm_tuned", "params": json.dumps(lgb_params_scored),
+         "note": (f"early stopping picked {best_iter} trees on the validation set, and the scored "
+                  f"candidate is fitted with exactly that many"), **lgb_eval},
         {"model": "random_forest_tuned", "params": json.dumps(rf_params),
          "note": "randomized search, 3 candidates, 5 stratified folds", **rf_eval},
     ]

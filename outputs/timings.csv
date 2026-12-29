@@ -1,7 +1,7 @@
 model,treatment,fit_seconds
-baseline_prior,none,0.10793647600007716
-logistic,none,0.22038816899998892
-random_forest,none,10.074305976999995
-lightgbm,none,3.107367639999893
-random_forest,class_weight,9.829568301000108
-random_forest_oversampled,oversample_in_fold,13.405685701000039
+baseline_prior,none,0.11250628300001608
+logistic,none,0.22944784299988896
+random_forest,none,10.604219122000018
+lightgbm,none,3.279073474000029
+random_forest,class_weight,10.731949019000012
+random_forest_oversampled,oversample_in_fold,14.539436335000119
