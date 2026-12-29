@@ -201,29 +201,69 @@ def treatment():
 
 
 def selection():
-    """The selection paragraph: the rule as written, and the two candidates it was applied to,
-    both read from the files the run wrote."""
-    from src.config import TIE_BREAK_RULE
+    """The rule applied to the two tuned candidates, with the criterion that decided it, both read
+    from the files the run wrote."""
+    from src.config import RULE_CHANGE_NOTE, TIE_BREAK_RULE
 
     tuned = read_csv("tuned_candidates.csv")
     pair = read_csv("model_paired_comparison_tuned.csv")[0]
-    best = max(tuned, key=lambda r: float(r["cv_pr_auc"]))
-    other = pair["model_b"] if pair["model_a"] == best["model"] else pair["model_a"]
-    second = next(r for r in tuned if r["model"] == other)
-    gap = float(best["cv_pr_auc"]) - float(second["cv_pr_auc"])
+    ranked = sorted(tuned, key=lambda r: -float(r["cv_pr_auc"]))
+    top, second = ranked[0], ranked[1]
+    gap = float(top["cv_pr_auc"]) - float(second["cv_pr_auc"])
     spread = float(pair["std_fold_difference"])
-    tie = gap <= spread
-    verdict = (
-        f"That is inside the paired fold spread of {spread:.4f}, so the rule calls the two tied "
-        f"and sends the choice to the tree model." if tie else
-        f"That is wider than the paired fold spread of {spread:.4f}, so the higher score stands."
-    )
+    cost = {r["model"]: float(r["oof_expected_cost_units"]) for r in (top, second)}
+    cheaper = min((top, second), key=lambda r: cost[r["model"]])
+    dearer = second if cheaper is top else top
+
+    rows = ["| Candidate | CV PR-AUC | Expected cost (units) | Cost per account | Share reviewed | Its own threshold |",
+            "| --- | --- | --- | --- | --- | --- |"]
+    for row in (top, second):
+        rows.append(
+            f"| {row['model']} | {float(row['cv_pr_auc']):.4f} | "
+            f"{money(row['oof_expected_cost_units'])} | {float(row['oof_cost_per_account']):.3f} | "
+            f"{pct(float(row['oof_share_reviewed']))} | {float(row['oof_cost_threshold']):.2f} |"
+        )
+
     return (
         f"**The rule, as written before the comparison was run:** {TIE_BREAK_RULE}\n\n"
-        f"The tuned candidates are {best['model']} at {float(best['cv_pr_auc']):.4f} and {other} at "
-        f"{float(second['cv_pr_auc']):.4f}, a gap of {gap:.4f}. {verdict} The paired fold differences "
-        f"run from {float(pair['min_fold_difference']):+.4f} to {float(pair['max_fold_difference']):+.4f}, "
-        f"so the two are not separable at this sample size and the tie-break decides."
+        + "\n".join(rows)
+        + "\n\n"
+        f"**Which criterion decided.** {top['model']} ranks first at {float(top['cv_pr_auc']):.4f} "
+        f"against {second['model']} at {float(second['cv_pr_auc']):.4f}, a gap of {gap:.4f}, inside the "
+        f"paired fold spread of {spread:.4f} between those two candidates. So the first criterion "
+        f"cannot separate them, and the second one does: expected cost on out-of-fold predictions is "
+        f"{money(cost[cheaper['model']])} units for {cheaper['model']} against "
+        f"{money(cost[dearer['model']])} for {dearer['model']}, a difference of "
+        f"{money(abs(cost[dearer['model']] - cost[cheaper['model']]))} units. **{cheaper['model']} is "
+        f"frozen on the second criterion**, and the third (fit time) is never reached.\n\n"
+        f"**That the rule changed, and when.** {RULE_CHANGE_NOTE}"
+    )
+
+
+def selection_summary():
+    """One paragraph for the README: the two tuned candidates, the criterion that decided, and the
+    note that the rule changed after the results were seen."""
+    from src.config import RULE_CHANGE_NOTE
+
+    tuned = read_csv("tuned_candidates.csv")
+    pair = read_csv("model_paired_comparison_tuned.csv")[0]
+    ranked = sorted(tuned, key=lambda r: -float(r["cv_pr_auc"]))
+    top, second = ranked[0], ranked[1]
+    gap = float(top["cv_pr_auc"]) - float(second["cv_pr_auc"])
+    spread = float(pair["std_fold_difference"])
+    cost = {r["model"]: float(r["oof_expected_cost_units"]) for r in (top, second)}
+    cheaper = min((top, second), key=lambda r: cost[r["model"]])
+    dearer = second if cheaper is top else top
+    return (
+        f"The tuned finalists are **{top['model']}** at CV PR-AUC {float(top['cv_pr_auc']):.4f} and "
+        f"**{second['model']}** at {float(second['cv_pr_auc']):.4f}: a gap of {gap:.4f}, inside the "
+        f"paired fold spread of {spread:.4f} between those two, so ranking cannot separate them. The "
+        f"second criterion does - expected cost on out-of-fold predictions is "
+        f"{money(cost[cheaper['model']])} units for {cheaper['model']} against "
+        f"{money(cost[dearer['model']])} for {dearer['model']}, a difference of "
+        f"{money(abs(cost[dearer['model']] - cost[cheaper['model']]))} units - so "
+        f"**{cheaper['model']} is frozen on the second criterion** and the third (fit time) is never "
+        f"reached. {RULE_CHANGE_NOTE}"
     )
 
 

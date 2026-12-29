@@ -107,10 +107,12 @@ cannot quietly reintroduce them.
 | Cross-validation | one `StratifiedKFold(5, shuffle=True, random_state=42)` reused by every model |
 | Imbalance | no treatment, class weights, and random oversampling inside each training fold, for the strongest family |
 | Tuning | `RandomizedSearchCV` on the training set; LightGBM's tree count from early stopping on validation (145 trees, with the validation rows only transformed by the training-fitted preprocessor) |
-| Selection | the rule in `PLAN.md`: highest CV PR-AUC, a gap inside the fold spread is a tie, a tie goes to the tree model |
+| Selection | the three-criterion rule in `PLAN.md`: highest CV PR-AUC; if the gap is inside the paired fold spread, lower expected cost on out-of-fold predictions; if that ties, lower fit time |
 | Threshold | 6 x FN + 1 x FP on out-of-fold training probabilities, scanned 0.01 to 0.95, repeated at 3 and 10 |
 | Calibration | isotonic fitted on the first half of validation, scored on the second half: Brier 0.1439 uncalibrated against 0.1463 isotonic, so it was **not** used |
 | Test | opened once, after everything above was frozen |
+
+**Why this model, and which criterion decided.** The tuned finalists are **lightgbm_tuned** at CV PR-AUC 0.5573 and **random_forest_tuned** at 0.5562: a gap of 0.0011, inside the paired fold spread of 0.0050 between those two, so ranking cannot separate them. The second criterion does - expected cost on out-of-fold predictions is 13,001 units for random_forest_tuned against 13,144 for lightgbm_tuned, a difference of 143 units - so **random_forest_tuned is frozen on the second criterion** and the third (fit time) is never reached. The rule was changed on 29 December 2026, after the round-8 review pointed out that a rule ending in 'a tie goes to the tree model' cannot separate two tree candidates. The earlier rule had one criterion and one final tie-break; this one adds expected cost and then fit time before that final tie-break, and it was written down before the run that applies it. Nothing in the results was re-picked by hand: the run applies the rule as written and prints which criterion decided.
 
 ---
 

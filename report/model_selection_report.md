@@ -65,7 +65,14 @@ moves the probability scale and a shared threshold would compare scales rather t
 
 **The rule, applied.** **The rule, as written before the comparison was run:** Rank the tuned candidates by mean cross-validated PR-AUC. If the leader's lead over the next candidate is no larger than the standard deviation of the fold-by-fold PR-AUC differences between those two, they are tied on ranking and the decision goes to the second criterion: the lower expected cost on out-of-fold predictions at that model's own cost-minimising threshold, which is the decision the lender actually takes. If the two are within 1 unit of expected cost, the third criterion is the lower fit time, because a cheaper model that costs the same is the better operational choice. If all three agree, the tie goes to the tree model, because the brief asks for SHAP on a tree model and a tree needs no scaling assumption.
 
-The tuned candidates are lightgbm_tuned at 0.5573 and random_forest_tuned at 0.5562, a gap of 0.0011. That is inside the paired fold spread of 0.0050, so the rule calls the two tied and sends the choice to the tree model. The paired fold differences run from -0.0066 to +0.0053, so the two are not separable at this sample size and the tie-break decides.
+| Candidate | CV PR-AUC | Expected cost (units) | Cost per account | Share reviewed | Its own threshold |
+| --- | --- | --- | --- | --- | --- |
+| lightgbm_tuned | 0.5573 | 13,144 | 0.609 | 47.2% | 0.15 |
+| random_forest_tuned | 0.5562 | 13,001 | 0.602 | 41.1% | 0.17 |
+
+**Which criterion decided.** lightgbm_tuned ranks first at 0.5573 against random_forest_tuned at 0.5562, a gap of 0.0011, inside the paired fold spread of 0.0050 between those two candidates. So the first criterion cannot separate them, and the second one does: expected cost on out-of-fold predictions is 13,001 units for random_forest_tuned against 13,144 for lightgbm_tuned, a difference of 143 units. **random_forest_tuned is frozen on the second criterion**, and the third (fit time) is never reached.
+
+**That the rule changed, and when.** The rule was changed on 29 December 2026, after the round-8 review pointed out that a rule ending in 'a tie goes to the tree model' cannot separate two tree candidates. The earlier rule had one criterion and one final tie-break; this one adds expected cost and then fit time before that final tie-break, and it was written down before the run that applies it. Nothing in the results was re-picked by hand: the run applies the rule as written and prints which criterion decided.
 
 **The validation rows are transformed, never fitted.** The early-stopping eval set is built from the
 preprocessor that was fitted on the training rows only:

@@ -105,10 +105,12 @@ cannot quietly reintroduce them.
 | Cross-validation | one `StratifiedKFold(5, shuffle=True, random_state=42)` reused by every model |
 | Imbalance | no treatment, class weights, and random oversampling inside each training fold, for the strongest family |
 | Tuning | `RandomizedSearchCV` on the training set; LightGBM's tree count from early stopping on validation (145 trees, with the validation rows only transformed by the training-fitted preprocessor) |
-| Selection | the rule in `PLAN.md`: highest CV PR-AUC, a gap inside the fold spread is a tie, a tie goes to the tree model |
+| Selection | the three-criterion rule in `PLAN.md`: highest CV PR-AUC; if the gap is inside the paired fold spread, lower expected cost on out-of-fold predictions; if that ties, lower fit time |
 | Threshold | 6 x FN + 1 x FP on out-of-fold training probabilities, scanned 0.01 to 0.95, repeated at 3 and 10 |
 | Calibration | isotonic fitted on the first half of validation, scored on the second half: Brier 0.1439 uncalibrated against 0.1463 isotonic, so it was **not** used |
 | Test | opened once, after everything above was frozen |
+
+**Why this model, and which criterion decided.** ${selection_summary}
 
 ---
 

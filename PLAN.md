@@ -46,12 +46,30 @@ course and is stored at `data/credit_default.xls`.
 - **`AGE` is a feature**, banded into four groups for reporting (under 30, 30-39, 40-49, 50+). Age is a standard credit-risk factor and excluding it would cost real discrimination; the fairness table reports what that choice does, and the report states the tension plainly rather than claiming neutrality.
 - **Undocumented codes.** `EDUCATION` contains 0, which the dataset documentation does not define: 0 is treated as missing and merged into `others` (4), while 5 and 6 stay as their documented "unknown" level. `MARRIAGE` also contains 0; since the column is not a feature, it is left untouched in the data and the code only records that it was found.
 
-## The model decision rule, written before the results
+## The model decision rule
 
-1. Compare the four models on the shared folds by mean PR-AUC.
-2. If the best two are within one standard deviation of their fold-to-fold difference, treat them as tied.
-3. A tie goes to the **tree** model, because the brief requires SHAP with a tree explainer and because a tree model needs no scaling assumptions.
-4. A gap larger than the fold-to-fold spread goes to the higher PR-AUC, whatever the family.
+1. Rank the tuned candidates by mean cross-validated PR-AUC.
+2. If the leader's lead over the next candidate is no larger than the standard deviation of the
+   fold-by-fold PR-AUC differences between those two, they are tied on ranking, and the decision goes
+   to the second criterion.
+3. **Second criterion: expected cost** on out-of-fold predictions at that model's own cost-minimising
+   threshold. This is the decision the lender actually takes, and it separates two candidates that
+   ranking cannot.
+4. **Third criterion: fit time**, if the two are within one unit of expected cost.
+5. If all three agree, the tie goes to the tree model, because the brief asks for SHAP on a tree model
+   and a tree needs no scaling assumption.
+
+The rule lives in `src/config.py::TIE_BREAK_RULE` and is applied by `src/models.py::select_by_rule`,
+which raises rather than guessing when the paired spread for the two candidates is missing. The run
+prints which criterion decided, and the report quotes it.
+
+**This rule was changed after the results were seen, and this paragraph is the record of it.** The
+earlier version had two criteria and a final tie-break: a tie on ranking went straight to the tree
+model. That cannot separate two tree candidates, which is exactly the situation the tuned finalists
+turned out to be in (LightGBM 0.5573 against random forest 0.5562, a gap of 0.0011 inside a paired
+spread of 0.0050). The change was made on 29 December 2026 in response to the round-8 review, before
+the run that applies it; nothing in the results was re-picked by hand, and the report says the same
+thing in its Results section.
 
 ## What would make this project fail its own standard
 

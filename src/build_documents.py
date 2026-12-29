@@ -64,6 +64,7 @@ def values():
         "fairness_groups": tables.fairness_groups(),
         "results_table": tables.results(), "treatment_table": tables.treatment(),
         "selection_paragraph": tables.selection(), "shap": tables.shap(),
+        "selection_summary": tables.selection_summary(),
         "segment_table": tables.segment(),
         "paired_table": tables.paired(), "tuning_paragraph": tables.tuning(),
         "search_ranges": tables.search_ranges(), "rule_short": tables.rule_short(),
